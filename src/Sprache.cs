@@ -408,6 +408,9 @@ namespace Filamentbestand
             { "Fehler oder Wünsche melden", "Report bugs or feature requests" },
             { "E-Mail schreiben", "Write email" },
             { "Programmiert mit Claude", "Coded with Claude" },
+            { "Meine Arbeit unterstützen", "Support my work" },
+            { "Dir gefällt SpoolKeeper und du möchtest meine Arbeit unterstützen? Dann freue ich mich über ein Trinkgeld. Scanne einfach den Code mit der PayPal-App.", "If you like SpoolKeeper and want to support my work, I would be happy about a tip. Just scan the code with the PayPal app." },
+            { "QR-Code für ein Trinkgeld über PayPal", "QR code for a tip via PayPal" },
             { "Lässt sich nicht öffnen", "Could not be opened" },
             { "Windows hat dafür kein passendes Programm gefunden. Die Adresse lautet: {0}", "Windows did not find a suitable program. The address is: {0}" },
 

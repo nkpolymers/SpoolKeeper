@@ -19,6 +19,7 @@ $ref = 'PresentationFramework', 'PresentationCore', 'WindowsBase' | ForEach-Obje
 $ref += 'System.Xaml', 'System.Xml', 'System.Runtime.Serialization', 'System.Windows.Forms', 'System.Drawing' | ForEach-Object { "/r:$net\$_.dll" }
 $res = Get-ChildItem "$hier\src\*.xaml" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 $res += "/resource:$hier\src\app.ico,app.ico" # für das Symbol neben der Uhr
+$res += "/resource:$hier\src\paypal-qr.png,paypal-qr.png"
 $src = Get-ChildItem "$hier\src\*.cs" | ForEach-Object { $_.FullName }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /warn:4 `
     "/out:$Ziel" "/win32icon:$hier\src\app.ico" "/win32manifest:$hier\src\app.manifest" $ref $res $src

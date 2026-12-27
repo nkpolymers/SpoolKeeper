@@ -3,10 +3,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Filamentbestand
 {
-    /// <summary>Über das Programm: Version, Autor, Kontakt und Quellcode.</summary>
+    /// <summary>Über das Programm: Version, Autor, Kontakt, Quellcode und Trinkgeld.</summary>
     public class UeberDialog : Dialog
     {
         const string GitHub = "https://github.com/nkpolymers/SpoolKeeper", Mail = "info@nkpolymers.de";
@@ -28,7 +29,28 @@ namespace Filamentbestand
             Zeile("github", "Quellcode auf GitHub", GitHub.Substring("https://".Length), "Öffnen", () => Oeffne(GitHub));
             Zeile("brief", "Fehler oder Wünsche melden", Mail, "E-Mail schreiben", () => Oeffne("mailto:" + Mail + "?subject=" + Uri.EscapeDataString("SpoolKeeper " + Ausgabe.Nummer)));
             Zeile("code", "Programmiert mit Claude", null, null, null);
+            Inhalt.Children.Add(Unterstuetzen());
             FuegeKnopf("Schließen", "Knopf", Close).IsDefault = true;
+        }
+
+        /// <summary>Nur der Code, kein Knopf: Am PC leitet PayPal die Adresse bloß auf Werbung für die App um.</summary>
+        UIElement Unterstuetzen()
+        {
+            var code = new Image { Source = Ui.LadeEingebettet("paypal-qr.png"), Width = 176, Height = 176 };
+            RenderOptions.SetBitmapScalingMode(code, BitmapScalingMode.HighQuality);
+            Ui.Nenne(code, "QR-Code für ein Trinkgeld über PayPal");
+            // Auch im Dark Mode auf Weiß, sonst erkennen viele Kameras den Code nicht.
+            var tafel = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(8), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Child = code };
+            var titel = Ui.Block("Meine Arbeit unterstützen", null);
+            titel.FontSize = 14;
+            titel.FontWeight = FontWeights.SemiBold;
+            var text = Ui.Block("Dir gefällt SpoolKeeper und du möchtest meine Arbeit unterstützen? Dann freue ich mich über ein Trinkgeld. Scanne einfach den Code mit der PayPal-App.", "Leise");
+            text.Margin = new Thickness(0, 4, 0, 0);
+            return new Border
+            {
+                Background = Ui.Pinsel("Gedaempft"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14), Margin = new Thickness(0, 20, 0, 0),
+                Child = new DockPanel { Children = { tafel, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { titel, text } } } }
+            };
         }
 
         void Zeile(string art, string titel, string text, string knopf, Action klick)

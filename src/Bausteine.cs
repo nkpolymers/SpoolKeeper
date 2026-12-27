@@ -123,6 +123,17 @@ namespace Filamentbestand
             return c.Items.OfType<string>().FirstOrDefault(i => string.Equals(i, t, StringComparison.CurrentCultureIgnoreCase)) ?? t;
         }
 
+        /// <summary>Bild, das in der EXE steckt.</summary>
+        public static BitmapSource LadeEingebettet(string name)
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+            {
+                var bild = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                bild.Freeze();
+                return bild;
+            }
+        }
+
         public static BitmapSource LadeBild(string pfad)
         {
             // Vollständig einlesen, damit die Datei danach nicht gesperrt bleibt.
