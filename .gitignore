@@ -1,0 +1,13 @@
+# Gebaute Programme entstehen mit bauen.ps1
+*.exe
+*.pdb
+
+# Eigene Daten, falls beim Testen ein Ordner im Projekt benutzt wird
+filaments*.xml
+settings.xml
+pictures/
+error.log
+
+# Lokale Einstellungen von Werkzeugen
+.claude/
+.vs/

@@ -1,0 +1,31 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:f="clr-namespace:Filamentbestand;assembly=SpoolKeeper">
+  <TextBlock Text="{f:T 'Hersteller'}" Style="{StaticResource Feldname}"/>
+  <ComboBox x:Name="Hersteller" f:Ui.Platzhalter="{f:T 'Wählen oder eintippen'}" AutomationProperties.Name="{f:T 'Hersteller'}"/>
+  <TextBlock Text="{f:T 'Materialtyp'}" Style="{StaticResource Feldname}" Margin="0,12,0,6"/>
+  <ComboBox x:Name="Material" f:Ui.Platzhalter="{f:T 'Wählen oder eintippen'}" AutomationProperties.Name="{f:T 'Materialtyp'}"/>
+  <TextBlock Text="{f:T 'Herstellerbezeichnung'}" Style="{StaticResource Feldname}" Margin="0,12,0,6"/>
+  <ComboBox x:Name="Bezeichnung" f:Ui.Platzhalter="{f:T 'z. B. PLA Matte'}" AutomationProperties.Name="{f:T 'Herstellerbezeichnung'}"/>
+  <Grid Margin="0,12,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="12"/><RowDefinition/></Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="{f:T 'Spulengewicht'}" Style="{StaticResource Feldname}"/>
+      <ComboBox x:Name="Gewicht" f:Ui.Platzhalter="{f:T 'z. B. 1 kg'}" AutomationProperties.Name="{f:T 'Spulengewicht'}" ToolTip="{f:T 'Filament auf der vollen Spule, ohne das Gewicht der leeren Spule'}"/>
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+      <TextBlock Text="{f:T 'Farbe'}" Style="{StaticResource Feldname}"/>
+      <f:FarbWahl x:Name="Farbe"/>
+    </StackPanel>
+    <StackPanel Grid.Row="2">
+      <TextBlock Text="{f:T 'Ist (Spulen)'}" Style="{StaticResource Feldname}"/>
+      <f:ZahlFeld x:Name="Ist" Wert="1" Height="34" AutomationProperties.Name="{f:T 'Ist-Menge'}"/>
+    </StackPanel>
+    <StackPanel Grid.Row="2" Grid.Column="2">
+      <TextBlock Text="{f:T 'Soll (Spulen)'}" Style="{StaticResource Feldname}"/>
+      <f:ZahlFeld x:Name="Soll" Wert="1" Height="34" AutomationProperties.Name="{f:T 'Soll-Menge'}"/>
+    </StackPanel>
+  </Grid>
+  <TextBlock x:Name="Fehler" Text="" Style="{StaticResource FehlerText}" Margin="0,12,0,0"/>
+</StackPanel>
