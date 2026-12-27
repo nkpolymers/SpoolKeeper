@@ -107,6 +107,7 @@ namespace Filamentbestand
             Ui.Teil<Button>(w, "NeuKnopf").Click += (s, e) => FilamentAnlegen(neuFormular);
             Ui.Teil<Button>(w, "WarnKnopf").Click += (s, e) => ZeigeWarnung(Warnungen());
             Ui.Teil<Button>(w, "KleinKnopf").Click += (s, e) => { ZeigeKlein(); Hide(); };
+            Ui.Teil<Button>(w, "UeberKnopf").Click += (s, e) => MitAbdunklung(new UeberDialog(this).Zeigen);
             Ui.Teil<Button>(w, "EinstellungsKnopf").Click += (s, e) => ZeigeEinstellungen();
             Ui.Teil<Button>(w, "ModusKnopf").Click += (s, e) => { einstellungen.Dunkel = !einstellungen.Dunkel; UebernimmEinstellungen(); };
 

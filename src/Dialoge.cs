@@ -239,6 +239,10 @@ namespace Filamentbestand
             var einfuehrung = Ui.Knopf("Ansehen", "KnopfUmriss", (s, e) => new Einfuehrung(this, null).Zeigen());
             einfuehrung.VerticalAlignment = VerticalAlignment.Center;
             Zeile("Einführung", "Erklärt noch einmal kurz die wichtigsten Funktionen.", einfuehrung);
+            var ueber = Ui.Knopf("Ansehen", "KnopfUmriss", (s, e) => new UeberDialog(this).Zeigen());
+            ueber.VerticalAlignment = VerticalAlignment.Center;
+            Ui.Nenne(ueber, "Über SpoolKeeper");
+            Zeile("Über SpoolKeeper", "Version, Kontakt und Quellcode auf GitHub.", ueber);
             var weg = Ui.Knopf("Zurücksetzen", "KnopfRot", (s, e) => { if (zuruecksetzen(this)) Close(); });
             weg.VerticalAlignment = VerticalAlignment.Center;
             Zeile("Alle Daten löschen", "Leert Bestand, Produkte, Statistik und Hinweise.", weg);

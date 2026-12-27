@@ -58,7 +58,7 @@ To try things out, you can use a different folder: `SpoolKeeper.exe --daten "D:\
 | `src\Modell.cs` | data, rules for stock and forecasts, loading and saving |
 | `src\Hauptfenster.*` | main window with its four tabs |
 | `src\Kleinleiste.cs`, `src\TraySymbol.cs` | small mode and the icon next to the clock |
-| `src\Dialoge.cs`, `src\Einfuehrung.cs` | dialogs, settings and introduction |
+| `src\Dialoge.cs`, `src\Einfuehrung.cs`, `src\Ueber.cs` | dialogs, settings, introduction and about page |
 | `src\Sprache.cs` | all texts in German and English |
 | `src\Theme.xaml`, `src\Thema.cs` | look and colors |
 | `tests\LogikTests.cs` | tests without the user interface |

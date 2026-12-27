@@ -399,6 +399,18 @@ namespace Filamentbestand
             { "Rest", "Left" },
             { "Verbrauch pro Tag", "Usage per day" },
             { "Reicht noch", "Will last" },
+            // Über SpoolKeeper
+            { "Über SpoolKeeper", "About SpoolKeeper" },
+            { "Version, Kontakt und Quellcode auf GitHub.", "Version, contact and source code on GitHub." },
+            { "Autor", "Author" },
+            { "Quellcode auf GitHub", "Source code on GitHub" },
+            { "Öffnen", "Open page" },
+            { "Fehler oder Wünsche melden", "Report bugs or feature requests" },
+            { "E-Mail schreiben", "Write email" },
+            { "Programmiert mit Claude", "Coded with Claude" },
+            { "Lässt sich nicht öffnen", "Could not be opened" },
+            { "Windows hat dafür kein passendes Programm gefunden. Die Adresse lautet: {0}", "Windows did not find a suitable program. The address is: {0}" },
+
             // Dialoge allgemein, Laden und Speichern
             { "Schließen", "Close" },
             { "Abbrechen", "Cancel" },
