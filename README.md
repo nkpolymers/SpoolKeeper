@@ -1,58 +1,64 @@
 # SpoolKeeper
 
-Ein kleines Windows-Programm, das den Überblick über deine Filamentspulen für den 3D-Druck behält. Alle Daten bleiben auf deinem PC.
+A small Windows program that keeps track of your filament spools for 3D printing. All data stays on your PC.
 
-## Funktionen
+## Download
 
-- **Bestand:** Filamente mit Hersteller, Material, Farbe und Spulengewicht, dazu Ist- und Soll-Menge
-- **Spule leer:** nimmt eine Spule aus dem Bestand und bucht den Verbrauch
-- **Fertige Produkte:** Modelle mit Bild und bis zu zwölf Filamenten; ein gebuchter Druck geht in die Statistik
-- **Statistik:** Verbrauch nach Woche, Monat oder Jahr, aufgeteilt nach Material und Filament
-- **Hinweise und Prognosen:** meldet, wenn etwas unter Soll fällt oder beim aktuellen Verbrauch bald leer ist
-- **Small Mode:** kleine Leiste für nebenbei, mit Symbol im Infobereich neben der Uhr
-- Deutsch und Englisch, heller und dunkler Modus, Einführung beim ersten Start
+Get `SpoolKeeper.exe` from the [latest release](https://github.com/nkpolymers/SpoolKeeper/releases/latest) and run it. No installation needed.
 
-## Voraussetzungen
+The file is not signed, so Windows may show a warning the first time. Choose "More info" and then "Run anyway" to start the program.
 
-Windows 10 oder 11 mit .NET Framework 4.8 (in Windows 11 und aktuellen Versionen von Windows 10 enthalten). Eine Installation ist nicht nötig.
+## Features
 
-## Bauen
+- **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount
+- **Spool empty:** takes one spool out of stock and logs the usage
+- **Finished products:** models with a picture and up to twelve filaments; logged prints go into the statistics
+- **Statistics:** usage by week, month or year, broken down by material and filament
+- **Alerts and forecasts:** tells you when something drops below target or will run out soon at your current usage
+- **Small mode:** a small bar to keep open on the side, with an icon next to the clock
+- English and German, light and dark mode, and a short introduction on first start
 
-Es braucht weder Visual Studio noch ein SDK, das Skript nutzt den in Windows enthaltenen C#-Compiler:
+## Requirements
+
+Windows 10 or 11 with .NET Framework 4.8 (included in Windows 11 and in current versions of Windows 10).
+
+## Building
+
+You need neither Visual Studio nor an SDK. The script uses the C# compiler that comes with Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File bauen.ps1
 ```
 
-Danach liegt `SpoolKeeper.exe` im Projektordner. Die Logiktests laufen mit:
+This creates `SpoolKeeper.exe` in the project folder. To run the logic tests:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File bauen.ps1 -Test
 ```
 
-Der Compiler versteht nur C# 5, neuere Sprachmerkmale funktionieren also nicht.
+The compiler only supports C# 5, so newer language features will not work. Names and comments in the source code are in German.
 
-## Wo die Daten liegen
+## Where your data is stored
 
-Unter `Dokumente\SpoolKeeper`:
+In `Documents\SpoolKeeper`:
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| `filaments.xml` | Bestand, Produkte, Buchungen und Hinweise |
-| `filaments.backup.xml` | der Stand vor der letzten Änderung |
-| `settings.xml` | Einstellungen |
-| `pictures` | Bilder der Produkte |
+| `filaments.xml` | stock, products, log entries and alerts |
+| `filaments.backup.xml` | the state before the last change |
+| `settings.xml` | settings |
+| `pictures` | product pictures |
 
-Zum Ausprobieren lässt sich ein anderer Ordner angeben: `SpoolKeeper.exe --daten "D:\Test"`
+To try things out, you can use a different folder: `SpoolKeeper.exe --daten "D:\Test"`
 
-## Aufbau
+## Project structure
 
-| Pfad | Inhalt |
+| Path | Contents |
 |---|---|
-| `src\Modell.cs` | Daten, Regeln für Bestand und Prognosen, Laden und Speichern |
-| `src\Hauptfenster.*` | großes Fenster mit den vier Reitern |
-| `src\Kleinleiste.cs`, `src\TraySymbol.cs` | Small Mode und Symbol neben der Uhr |
-| `src\Dialoge.cs`, `src\Einfuehrung.cs` | Dialoge, Einstellungen und Einführung |
-| `src\Sprache.cs` | alle Texte auf Deutsch und Englisch |
-| `src\Theme.xaml`, `src\Thema.cs` | Aussehen und Farben |
-| `tests\LogikTests.cs` | Tests ohne Oberfläche |
+| `src\Modell.cs` | data, rules for stock and forecasts, loading and saving |
+| `src\Hauptfenster.*` | main window with its four tabs |
+| `src\Kleinleiste.cs`, `src\TraySymbol.cs` | small mode and the icon next to the clock |
+| `src\Dialoge.cs`, `src\Einfuehrung.cs` | dialogs, settings and introduction |
+| `src\Sprache.cs` | all texts in German and English |
+| `src\Theme.xaml`, `src\Thema.cs` | look and colors |
+| `tests\LogikTests.cs` | tests without the user interface |
