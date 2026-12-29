@@ -44,7 +44,7 @@ namespace Filamentbestand
         Kleinleiste klein; // entsteht beim ersten Wechsel in den Small Mode
 
         readonly ItemsControl liste, produktListe;
-        readonly ComboBox filterHersteller, filterMaterial, leerAuswahl, statMaterial;
+        readonly ComboBox filterHersteller, filterMaterial, filterGruppe, leerAuswahl, statMaterial, statGruppe;
         readonly TextBox suche;
         readonly FilamentFormular neuFormular = new FilamentFormular();
         readonly Diagramm diagramm;
@@ -71,7 +71,7 @@ namespace Filamentbestand
 
             Title = "SpoolKeeper";
             Width = Math.Min(1320, SystemParameters.WorkArea.Width);
-            Height = Math.Min(880, SystemParameters.WorkArea.Height);
+            Height = Math.Min(930, SystemParameters.WorkArea.Height);
             MinWidth = Math.Min(1180, Width);
             MinHeight = Math.Min(620, Height);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -87,6 +87,8 @@ namespace Filamentbestand
             produktListe = Ui.Teil<ItemsControl>(w, "ProduktListe");
             filterHersteller = Ui.Teil<ComboBox>(w, "FilterHersteller");
             filterMaterial = Ui.Teil<ComboBox>(w, "FilterMaterial");
+            filterGruppe = Ui.Teil<ComboBox>(w, "FilterGruppe");
+            statGruppe = Ui.Teil<ComboBox>(w, "StatGruppe");
             leerAuswahl = Ui.Teil<ComboBox>(w, "LeerAuswahl");
             statMaterial = Ui.Teil<ComboBox>(w, "StatMaterial");
             suche = Ui.Teil<TextBox>(w, "Suche");
@@ -97,6 +99,8 @@ namespace Filamentbestand
             suche.TextChanged += (s, e) => ZeigeListe();
             filterHersteller.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
             filterMaterial.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
+            filterGruppe.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
+            Ui.Teil<Button>(w, "GruppenKnopf").Click += (s, e) => MitAbdunklung(new GruppenDialog(this, lager, () => { Speichern(); ZeigeAlles(); }).Zeigen);
             liste.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(ListeKlick));
             leerAuswahl.SelectionChanged += (s, e) => ZeigeLeerInfo();
             Ui.Teil<Button>(w, "LeerKnopf").Click += (s, e) =>
@@ -126,6 +130,7 @@ namespace Filamentbestand
             Ui.Teil<Button>(w, "FensterZurueck").Click += (s, e) => { seite++; gewaehlt = -1; ZeigeStatistik(); };
             Ui.Teil<Button>(w, "FensterVor").Click += (s, e) => { seite--; gewaehlt = -1; ZeigeStatistik(); };
             statMaterial.SelectionChanged += (s, e) => { if (!fuellt) ZeigeStatistik(); };
+            statGruppe.SelectionChanged += (s, e) => { if (!fuellt) ZeigeStatistik(); };
             Ui.Teil<RadioButton>(w, "NachMaterial").Checked += (s, e) => ZeigeAnteile();
             Ui.Teil<RadioButton>(w, "NachFilament").Checked += (s, e) => ZeigeAnteile();
             diagramm.Ausgewaehlt += i => { gewaehlt = i; ZeigeStatistik(); };
@@ -244,7 +249,7 @@ namespace Filamentbestand
         bool Zuruecksetzen(Window besitzer)
         {
             if (!Dialog.Frage(besitzer, "Wirklich alle Daten löschen?",
-                Sprache.T("{0}, {1} mit Bildern, die gesamte Statistik und alle Hinweise werden endgültig gelöscht, auch die Sicherung. Das lässt sich nicht rückgängig machen.\n\nDeine Einstellungen bleiben erhalten.",
+                Sprache.T("{0}, {1} mit Bildern, alle Gruppen, die gesamte Statistik und alle Hinweise werden endgültig gelöscht, auch die Sicherung. Das lässt sich nicht rückgängig machen.\n\nDeine Einstellungen bleiben erhalten.",
                     Text.Anzahl(lager.Daten.Filamente.Count, "{0} Filament", "{0} Filamente"), Text.Anzahl(lager.Daten.Produkte.Count, "{0} Produkt", "{0} Produkte")), "Ja, alles löschen", true)) return false;
             List<string> uebrig;
             try { uebrig = speicher.Zuruecksetzen(); }
@@ -464,6 +469,52 @@ namespace Filamentbestand
             FuelleFilter(filterHersteller, Sprache.T("Alle Hersteller"), lager.Daten.Filamente.Select(f => f.Hersteller));
             FuelleFilter(filterMaterial, alleMaterialien, lager.Daten.Filamente.Select(f => f.Material));
             FuelleFilter(statMaterial, alleMaterialien, lager.Daten.Buchungen.Select(b => b.Material));
+            FuelleGruppen(filterGruppe, true);
+            FuelleGruppen(statGruppe, false);
+        }
+
+        /// <summary>Eintrag im Gruppenfilter. Id null steht für alle, eine leere Id für Filamente ohne Gruppe.</summary>
+        class GruppenWahl
+        {
+            public string Id, Name;
+            public override string ToString() { return Name; }
+        }
+
+        /// <summary>Der Filter erscheint erst, wenn es eine Gruppe gibt.</summary>
+        void FuelleGruppen(ComboBox c, bool mitOhne)
+        {
+            var neu = lager.Gruppen().Select(g => new GruppenWahl { Id = g.Id, Name = g.Name }).ToList();
+            c.Visibility = neu.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (mitOhne && neu.Count > 0) neu.Add(new GruppenWahl { Id = "", Name = Sprache.T("Ohne Gruppe") });
+            neu.Insert(0, new GruppenWahl { Name = Sprache.T("Alle Gruppen") });
+            var alt = c.ItemsSource as List<GruppenWahl>;
+            if (alt != null && alt.Select(x => x.Id + "|" + x.Name).SequenceEqual(neu.Select(x => x.Id + "|" + x.Name))) return;
+            string auswahl = GewaehlteGruppe(c);
+            fuellt = true;
+            c.ItemsSource = neu;
+            c.SelectedIndex = Math.Max(0, neu.FindIndex(x => x.Id == auswahl));
+            fuellt = false;
+        }
+
+        static string GewaehlteGruppe(ComboBox c)
+        {
+            var x = c.SelectedItem as GruppenWahl;
+            return x == null ? null : x.Id;
+        }
+
+        List<Filament> InGruppe(List<Filament> alle, string id)
+        {
+            if (id == null) return alle;
+            if (id == "") return alle.Where(f => lager.Daten.Gruppen.All(g => !g.FilamentIds.Contains(f.Id))).ToList();
+            var gruppe = lager.Daten.Gruppen.First(g => g.Id == id);
+            return alle.Where(f => gruppe.FilamentIds.Contains(f.Id)).ToList();
+        }
+
+        /// <summary>Was Diagramm und Aufteilung zeigen: alles oder nur die Filamente der gewählten Gruppe.</summary>
+        List<Buchung> StatistikBuchungen()
+        {
+            var gruppe = lager.Daten.Gruppen.FirstOrDefault(g => g.Id == GewaehlteGruppe(statGruppe));
+            return gruppe == null ? lager.Daten.Buchungen : lager.Daten.Buchungen.Where(b => gruppe.FilamentIds.Contains(b.FilamentId)).ToList();
         }
 
         static bool Gleich(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
@@ -474,14 +525,15 @@ namespace Filamentbestand
             string h = filterHersteller.SelectedIndex > 0 ? (string)filterHersteller.SelectedItem : null;
             string m = filterMaterial.SelectedIndex > 0 ? (string)filterMaterial.SelectedItem : null;
             var worte = suche.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            var sicht = alle.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m))
-                    && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe)).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
+            foreach (var f in alle) Zeile(f).Gruppen = string.Join(", ", lager.GruppenVon(f).Select(g => g.Name));
+            var inGruppe = InGruppe(alle, GewaehlteGruppe(filterGruppe));
+            var sicht = inGruppe.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m))
+                    && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe) + " " + Zeile(f).Gruppen).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
                 .Select(Zeile).ToList();
             Uebernimm(liste, sicht);
 
-            int n = alle.Sum(f => f.Ist);
             Ui.Teil<TextBlock>(w, "BestandInfo").Text = alle.Count == 0 ? Sprache.T("Noch keine Filamente angelegt")
-                : Sprache.T("{0} · {1} · etwa {2}", Text.Spulen(n), Text.Anzahl(alle.Count, "{0} Sorte", "{0} Sorten"), Text.Gewicht(alle.Sum(f => f.VerfuegbarG)));
+                : Sprache.T("{0} · {1} · etwa {2}", Text.Spulen(inGruppe.Sum(f => f.Ist)), Text.Anzahl(inGruppe.Count, "{0} Sorte", "{0} Sorten"), Text.Gewicht(inGruppe.Sum(f => f.VerfuegbarG)));
             Ui.Teil<FrameworkElement>(w, "BestandLeer").Visibility = sicht.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             Ui.Teil<FrameworkElement>(w, "Tabellenkopf").Visibility = sicht.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             Ui.Teil<TextBlock>(w, "BestandLeerTitel").Text = Sprache.T(alle.Count == 0 ? "Dein Bestand ist noch leer" : "Nichts gefunden");
@@ -546,6 +598,8 @@ namespace Filamentbestand
                 gleich.Ist = Math.Min(999, gleich.Ist + f.Ist);
             }
             else lager.Daten.Filamente.Add(f);
+            var ziel = gleich ?? f;
+            lager.SetzeGruppen(ziel, lager.GruppenVon(ziel).Select(g => g.Id).Concat(formular.GewaehlteGruppen));
             formular.NachHinzufuegen(f);
             Speichern();
             ZeigeAlles();
@@ -570,6 +624,7 @@ namespace Filamentbestand
                 z.F.Farbe = n.Farbe;
                 z.F.Ist = n.Ist;
                 z.F.Soll = n.Soll;
+                lager.SetzeGruppen(z.F, d.Gruppen);
             }
             else if ((b.Tag as string) == "loeschen")
             {
@@ -805,7 +860,8 @@ namespace Filamentbestand
             int anzahl = zeitraum == Zeitraum.Jahr ? 6 : 12;
             perioden = Statistik.Fenster(zeitraum, heute, anzahl, seite * anzahl);
             if (gewaehlt < 0 || gewaehlt >= anzahl) gewaehlt = anzahl - 1;
-            diagramm.Setze(perioden.Select(p => new Balken { Kurz = p.Kurz, Lang = p.Lang, Gramm = Statistik.In(alle, p, material).Sum(b => b.Gramm) }).ToList(), gewaehlt);
+            var gezeigt = StatistikBuchungen();
+            diagramm.Setze(perioden.Select(p => new Balken { Kurz = p.Kurz, Lang = p.Lang, Gramm = Statistik.In(gezeigt, p, material).Sum(b => b.Gramm) }).ToList(), gewaehlt);
             var a = perioden[0];
             var e = perioden[anzahl - 1];
             Ui.Teil<TextBlock>(w, "FensterText").Text = zeitraum == Zeitraum.Woche
@@ -830,7 +886,7 @@ namespace Filamentbestand
             return bahn;
         }
 
-        /// <summary>Gilt wie die Kacheln immer für alles, unabhängig von Zeitraum und Materialfilter des Diagramms.</summary>
+        /// <summary>Gilt wie die Kacheln immer für alles, unabhängig von Zeitraum und Filtern des Diagramms.</summary>
         void ZeigeTop(DateTime jetzt)
         {
             var feld = Ui.Teil<StackPanel>(w, "TopListe");
@@ -870,7 +926,7 @@ namespace Filamentbestand
             if (gewaehlt < 0 || gewaehlt >= perioden.Count) return;
             var p = perioden[gewaehlt];
             string material = statMaterial.SelectedIndex > 0 ? (string)statMaterial.SelectedItem : null;
-            var posten = Statistik.Aufteilen(Statistik.In(lager.Daten.Buchungen, p, material), Ui.Teil<RadioButton>(w, "NachFilament").IsChecked == true);
+            var posten = Statistik.Aufteilen(Statistik.In(StatistikBuchungen(), p, material), Ui.Teil<RadioButton>(w, "NachFilament").IsChecked == true);
             double summe = posten.Sum(x => x.Gramm);
             Ui.Teil<TextBlock>(w, "AnteilTitel").Text = p.Lang;
             Ui.Teil<TextBlock>(w, "AnteilInfo").Text = summe > 0 ? Sprache.T("{0} verbraucht", Text.Gewicht(summe)) : Sprache.T("Kein Verbrauch in diesem Zeitraum");

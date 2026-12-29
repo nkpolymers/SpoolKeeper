@@ -48,6 +48,29 @@ namespace Filamentbestand
         public double VerfuegbarG { get { return Math.Max(0, Ist * SpulengewichtG - GebuchtG); } }
     }
 
+    /// <summary>Frei benannte Gruppe. Ein Filament kann in beliebig vielen Gruppen sein.</summary>
+    [DataContract(Namespace = "")]
+    public class Gruppe
+    {
+        public const int MaxName = 40;
+
+        [DataMember(Order = 1)] public string Id { get; set; }
+        [DataMember(Order = 2)] public string Name { get; set; }
+        [DataMember(Order = 3)] public List<string> FilamentIds { get; set; }
+
+        public Gruppe()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            FilamentIds = new List<string>();
+        }
+
+        [OnDeserialized]
+        void NachLaden(StreamingContext c)
+        {
+            if (FilamentIds == null) FilamentIds = new List<string>();
+        }
+    }
+
     [DataContract(Namespace = "")]
     public class ProduktMaterial
     {
@@ -188,6 +211,7 @@ namespace Filamentbestand
         [DataMember(Order = 4)] public List<Buchung> Buchungen { get; set; }
         [DataMember(Order = 5)] public List<SollHinweis> Hinweise { get; set; }
         [DataMember(Order = 6)] public List<LeerlaufHinweis> Leerlauf { get; set; }
+        [DataMember(Order = 7)] public List<Gruppe> Gruppen { get; set; }
 
         public Datenbestand()
         {
@@ -205,6 +229,7 @@ namespace Filamentbestand
             if (Buchungen == null) Buchungen = new List<Buchung>();
             if (Hinweise == null) Hinweise = new List<SollHinweis>();
             if (Leerlauf == null) Leerlauf = new List<LeerlaufHinweis>();
+            if (Gruppen == null) Gruppen = new List<Gruppe>();
         }
     }
 
@@ -394,9 +419,36 @@ namespace Filamentbestand
             return Daten.Produkte.Where(p => p.Materialien.Any(m => m.FilamentId == f.Id)).ToList();
         }
 
+        public List<Gruppe> Gruppen()
+        {
+            return Daten.Gruppen.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        public List<Gruppe> GruppenVon(Filament f)
+        {
+            return Gruppen().Where(g => g.FilamentIds.Contains(f.Id)).ToList();
+        }
+
+        /// <summary>Danach ist das Filament genau in den angegebenen Gruppen.</summary>
+        public void SetzeGruppen(Filament f, IEnumerable<string> gruppenIds)
+        {
+            var ids = new HashSet<string>(gruppenIds);
+            foreach (var g in Daten.Gruppen)
+            {
+                g.FilamentIds.Remove(f.Id);
+                if (ids.Contains(g.Id)) g.FilamentIds.Add(f.Id);
+            }
+        }
+
+        public bool GruppeGibtEs(string name, Gruppe ausser)
+        {
+            return Daten.Gruppen.Any(g => g != ausser && Gleich(g.Name, name));
+        }
+
         public void Loesche(Filament f)
         {
             Daten.Filamente.Remove(f);
+            foreach (var g in Daten.Gruppen) g.FilamentIds.Remove(f.Id);
             foreach (var m in Daten.Produkte.SelectMany(p => p.Materialien))
                 if (m.FilamentId == f.Id) m.FilamentId = null;
         }

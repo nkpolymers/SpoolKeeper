@@ -18,6 +18,9 @@ namespace Filamentbestand
         readonly FarbWahl farbe;
         readonly ZahlFeld ist, soll;
         readonly TextBlock fehler;
+        readonly FrameworkElement gruppenFeld;
+        readonly Panel gruppen;
+        readonly HashSet<string> gewaehlteGruppen = new HashSet<string>();
         Datenbestand daten;
 
         public FilamentFormular()
@@ -33,6 +36,8 @@ namespace Filamentbestand
             ist = Ui.Teil<ZahlFeld>(w, "Ist");
             soll = Ui.Teil<ZahlFeld>(w, "Soll");
             fehler = Ui.Teil<TextBlock>(w, "Fehler");
+            gruppenFeld = Ui.Teil<FrameworkElement>(w, "GruppenFeld");
+            gruppen = Ui.Teil<Panel>(w, "Gruppen");
             foreach (var c in new[] { hersteller, material, bezeichnung, gewicht }) Ui.KlickOeffnet(c);
             foreach (var c in new[] { hersteller, material })
                 c.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((s, e) => FuelleBezeichnungen()));
@@ -45,6 +50,37 @@ namespace Filamentbestand
             Fuelle(material, Katalog.Materialien(d));
             Fuelle(gewicht, Katalog.Gewichte(d));
             FuelleBezeichnungen();
+            gewaehlteGruppen.IntersectWith(d.Gruppen.Select(g => g.Id));
+            ZeigeGruppen();
+        }
+
+        /// <summary>Ids der angekreuzten Gruppen.</summary>
+        public IEnumerable<string> GewaehlteGruppen { get { return gewaehlteGruppen; } }
+
+        public void WaehleGruppen(IEnumerable<string> ids)
+        {
+            gewaehlteGruppen.Clear();
+            gewaehlteGruppen.UnionWith(ids);
+            ZeigeGruppen();
+        }
+
+        void ZeigeGruppen()
+        {
+            gruppen.Children.Clear();
+            foreach (var g in daten.Gruppen.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                string id = g.Id;
+                var chip = new ToggleButton
+                {
+                    Style = Ui.Stil("Chip"), IsChecked = gewaehlteGruppen.Contains(id), Margin = new Thickness(0, 0, 6, 6), MaxWidth = 280, ToolTip = g.Name,
+                    Content = new TextBlock { Text = g.Name, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis }
+                };
+                System.Windows.Automation.AutomationProperties.SetName(chip, g.Name);
+                chip.Checked += (s, e) => gewaehlteGruppen.Add(id);
+                chip.Unchecked += (s, e) => gewaehlteGruppen.Remove(id);
+                gruppen.Children.Add(chip);
+            }
+            gruppenFeld.Visibility = daten.Gruppen.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         void FuelleBezeichnungen()
@@ -72,7 +108,7 @@ namespace Filamentbestand
             soll.Wert = f.Soll;
         }
 
-        /// <summary>Behält Hersteller und Material, damit sich mehrere Farben schnell nacheinander anlegen lassen.</summary>
+        /// <summary>Behält Hersteller, Material und Gruppen, damit sich mehrere Farben schnell nacheinander anlegen lassen.</summary>
         public void NachHinzufuegen(Filament f)
         {
             Zeige(f);
@@ -88,6 +124,7 @@ namespace Filamentbestand
             ist.Wert = 1;
             soll.Wert = 1;
             fehler.Text = "";
+            WaehleGruppen(new string[0]);
         }
 
         /// <summary>Liest die Eingaben in ein neues Filament oder zeigt den Fehler an und gibt null zurück.</summary>
@@ -125,6 +162,7 @@ namespace Filamentbestand
     public class FilamentDialog : Dialog
     {
         public Filament Ergebnis { get; private set; }
+        public List<string> Gruppen { get; private set; }
 
         public FilamentDialog(Window besitzer, Lager lager, Filament f)
             : base(besitzer, "Filament bearbeiten", "Änderungen gelten auch für Produkte, die dieses Filament verwenden.", 400)
@@ -132,6 +170,7 @@ namespace Filamentbestand
             var form = new FilamentFormular();
             form.Vorschlaege(lager.Daten);
             form.Zeige(f);
+            form.WaehleGruppen(lager.GruppenVon(f).Select(g => g.Id));
             Inhalt.Children.Add(form);
             FuegeKnopf("Abbrechen", "KnopfUmriss", Close);
             FuegeKnopf("Speichern", "Knopf", () =>
@@ -141,6 +180,7 @@ namespace Filamentbestand
                 neu.Id = f.Id;
                 if (lager.FindeGleiches(neu) != null) { form.ZeigeFehler("Genau dieses Filament gibt es im Bestand schon."); return; }
                 Ergebnis = neu;
+                Gruppen = form.GewaehlteGruppen.ToList();
                 DialogResult = true;
             }).IsDefault = true;
         }
@@ -245,7 +285,7 @@ namespace Filamentbestand
             Zeile("Über SpoolKeeper", "Version, Kontakt und Quellcode auf GitHub.", ueber);
             var weg = Ui.Knopf("Zurücksetzen", "KnopfRot", (s, e) => { if (zuruecksetzen(this)) Close(); });
             weg.VerticalAlignment = VerticalAlignment.Center;
-            Zeile("Alle Daten löschen", "Leert Bestand, Produkte, Statistik und Hinweise.", weg);
+            Zeile("Alle Daten löschen", "Leert Bestand, Gruppen, Produkte, Statistik und Hinweise.", weg);
             FuegeKnopf("Fertig", "Knopf", Close).IsDefault = true;
         }
 

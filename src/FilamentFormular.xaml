@@ -27,5 +27,9 @@
       <f:ZahlFeld x:Name="Soll" Wert="1" Height="34" AutomationProperties.Name="{f:T 'Soll-Menge'}"/>
     </StackPanel>
   </Grid>
+  <StackPanel x:Name="GruppenFeld" Margin="0,12,0,0" Visibility="Collapsed">
+    <TextBlock Text="{f:T 'Gruppen'}" Style="{StaticResource Feldname}"/>
+    <ScrollViewer MaxHeight="102"><WrapPanel x:Name="Gruppen"/></ScrollViewer>
+  </StackPanel>
   <TextBlock x:Name="Fehler" Text="" Style="{StaticResource FehlerText}" Margin="0,12,0,0"/>
 </StackPanel>

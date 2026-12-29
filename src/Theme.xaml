@@ -392,6 +392,61 @@
     </Setter>
   </Style>
 
+  <!-- Kleiner Schalter in Pillenform, z. B. für Gruppen im Filamentformular -->
+  <Style x:Key="Chip" TargetType="ToggleButton">
+    <Setter Property="FontSize" Value="12.5"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{StaticResource Schrift}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FokusRund}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="B" Background="{StaticResource Karte}" BorderBrush="{StaticResource Rand}" BorderThickness="1" CornerRadius="14" Height="28" Padding="11,0">
+            <ContentPresenter VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Gedaempft}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="B" Property="Background" Value="{StaticResource Primaer}"/>
+              <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Primaer}"/>
+              <Setter Property="Foreground" Value="{StaticResource PrimaerSchrift}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Ganze Zeile zum Ankreuzen -->
+  <Style x:Key="ZeilenWahl" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{StaticResource Schrift}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FokusRund}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="B" Background="Transparent" CornerRadius="12" Padding="8,7">
+            <DockPanel>
+              <Border x:Name="K" DockPanel.Dock="Right" Width="20" Height="20" CornerRadius="7" BorderThickness="1" BorderBrush="{StaticResource RandStark}" VerticalAlignment="Center" Margin="10,0,2,0">
+                <f:Symbol x:Name="H" Art="haken" Width="12" Height="12" Foreground="{StaticResource PrimaerSchrift}" Visibility="Hidden"/>
+              </Border>
+              <ContentPresenter VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Gedaempft}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="K" Property="Background" Value="{StaticResource Primaer}"/>
+              <Setter TargetName="K" Property="BorderBrush" Value="{StaticResource Primaer}"/>
+              <Setter TargetName="H" Property="Visibility" Value="Visible"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="UmschalterRahmen" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource UmschalterGrund}"/>
     <Setter Property="CornerRadius" Value="17"/>

@@ -185,6 +185,39 @@ static class LogikTests
         gleich.Farbe = "#00FF00";
         Pruefe("andere Farbe", null, lager.FindeGleiches(gleich));
 
+        // Gruppen: mehrere je Filament, überstehen Speichern und Laden
+        var gl = new Lager(new Datenbestand());
+        var g1 = Fil("G1", 1, 1);
+        var g2 = Fil("G2", 2, 1);
+        gl.Daten.Filamente.Add(g1);
+        gl.Daten.Filamente.Add(g2);
+        var regal = new Gruppe { Name = "Regal 1" };
+        var kunden = new Gruppe { Name = "kunden" };
+        gl.Daten.Gruppen.Add(regal);
+        gl.Daten.Gruppen.Add(kunden);
+        Func<Lager, Filament, string> gruppenVon = (l, x) => string.Join("|", l.GruppenVon(x).Select(y => y.Name));
+        gl.SetzeGruppen(g1, new[] { regal.Id, kunden.Id, "gibt es nicht" });
+        gl.SetzeGruppen(g2, new[] { regal.Id });
+        Pruefe("in zwei Gruppen, sortiert", "kunden|Regal 1", gruppenVon(gl, g1));
+        gl.SetzeGruppen(g1, new[] { regal.Id });
+        gl.SetzeGruppen(g1, new[] { regal.Id });
+        Pruefe("Gruppe verlassen, nichts doppelt", "Regal 1/2", gruppenVon(gl, g1) + "/" + regal.FilamentIds.Count);
+        Pruefe("Gruppenname vergeben", true, gl.GruppeGibtEs("REGAL 1", null));
+        Pruefe("eigener Name bleibt erlaubt", false, gl.GruppeGibtEs("Regal 1", regal));
+        var gsp = new Speicher(Path.Combine(args[0], "gruppentest-" + Guid.NewGuid().ToString("N")));
+        gsp.Speichern(gl.Daten);
+        var gneu = new Lager(gsp.Laden());
+        Pruefe("Gruppen geladen", "2/Regal 1", gneu.Daten.Gruppen.Count + "/" + gruppenVon(gneu, gneu.Finde(g2.Id)));
+        string gxml = File.ReadAllText(gsp.Datei);
+        int von = gxml.IndexOf("<Gruppen>"), bis = gxml.IndexOf("</Gruppen>") + "</Gruppen>".Length;
+        File.WriteAllText(gsp.Datei, gxml.Remove(von, bis - von));
+        Pruefe("Datei ohne Gruppen lesbar", "0/2", gsp.Laden().Gruppen.Count + "/" + gsp.Laden().Filamente.Count);
+        Directory.Delete(gsp.Ordner, true);
+        gl.Loesche(g1);
+        Pruefe("gelöschtes Filament verlässt die Gruppe", 1, regal.FilamentIds.Count);
+        gl.Leeren();
+        Pruefe("Zurücksetzen löscht Gruppen", 0, gl.Daten.Gruppen.Count);
+
         // Kalenderwochen an Jahresgrenzen
         int jahr;
         Pruefe("KW 1.1.2027", 53, Statistik.Kalenderwoche(new DateTime(2027, 1, 1), out jahr));

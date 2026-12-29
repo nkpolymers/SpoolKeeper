@@ -32,18 +32,26 @@
         <ContentControl Style="{StaticResource KarteStil}" Padding="20,20,10,10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,10,0">
-              <TextBlock Text="{f:T 'Mein Bestand'}" Style="{StaticResource H1}"/>
-              <TextBlock x:Name="BestandInfo" Style="{StaticResource Leise}" Margin="0,2,0,14"/>
+              <DockPanel Margin="0,0,0,14">
+                <Button x:Name="GruppenKnopf" DockPanel.Dock="Right" Style="{StaticResource KnopfUmriss}" VerticalAlignment="Center" ToolTip="{f:T 'Gruppen anlegen und bearbeiten'}" AutomationProperties.Name="{f:T 'Gruppen'}">
+                  <StackPanel Orientation="Horizontal"><f:Symbol Art="ordner" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="{f:T 'Gruppen'}"/></StackPanel>
+                </Button>
+                <StackPanel>
+                  <TextBlock Text="{f:T 'Mein Bestand'}" Style="{StaticResource H1}"/>
+                  <TextBlock x:Name="BestandInfo" Style="{StaticResource Leise}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </DockPanel>
               <Grid Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/><ColumnDefinition Width="10"/>
                   <ColumnDefinition Width="170"/><ColumnDefinition Width="10"/>
-                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="Suche" f:Ui.Platzhalter="{f:T 'Suchen, z. B. Matte oder Rot'}" AutomationProperties.Name="{f:T 'Bestand durchsuchen'}" Padding="10,0,32,0"/>
                 <f:Symbol Art="suche" Width="15" Height="15" HorizontalAlignment="Right" Margin="0,0,12,0" Foreground="{StaticResource SchriftLeise}" IsHitTestVisible="False"/>
                 <ComboBox x:Name="FilterHersteller" Grid.Column="2" AutomationProperties.Name="{f:T 'Nach Hersteller filtern'}"/>
                 <ComboBox x:Name="FilterMaterial" Grid.Column="4" AutomationProperties.Name="{f:T 'Nach Material filtern'}"/>
+                <ComboBox x:Name="FilterGruppe" Grid.Column="5" Width="170" Margin="10,0,0,0" Visibility="Collapsed" AutomationProperties.Name="{f:T 'Nach Gruppe filtern'}"/>
               </Grid>
               <Grid x:Name="Tabellenkopf" Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
@@ -231,7 +239,10 @@
                       <RadioButton x:Name="ZJahr" GroupName="Zeit" Style="{StaticResource Umschalter}" Content="{f:T 'Jahr'}"/>
                     </StackPanel>
                   </Border>
-                  <ComboBox x:Name="StatMaterial" Width="180" HorizontalAlignment="Right" AutomationProperties.Name="{f:T 'Statistik nach Material filtern'}"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ComboBox x:Name="StatGruppe" Width="180" Margin="0,0,10,0" Visibility="Collapsed" AutomationProperties.Name="{f:T 'Statistik nach Gruppe filtern'}"/>
+                    <ComboBox x:Name="StatMaterial" Width="180" AutomationProperties.Name="{f:T 'Statistik nach Material filtern'}"/>
+                  </StackPanel>
                 </DockPanel>
                 <f:Diagramm x:Name="Diagramm" Height="270"/>
               </DockPanel>

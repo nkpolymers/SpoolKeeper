@@ -8,7 +8,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("SpoolKeeper")]
 [assembly: AssemblyProduct("SpoolKeeper")]
-[assembly: AssemblyVersion("1.0.0.0")] // die ersten beiden Zahlen stehen auch im Hauptfenster
+[assembly: AssemblyVersion("1.1.0.0")] // die ersten beiden Zahlen stehen auch im Hauptfenster
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Filamentbestand

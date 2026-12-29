@@ -11,6 +11,7 @@ The file is not signed, so Windows may show a warning the first time. Choose "Mo
 ## Features
 
 - **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount
+- **Groups:** sort filaments into groups with your own names and filter stock and statistics by them
 - **Spool empty:** takes one spool out of stock and logs the usage
 - **Finished products:** models with a picture and up to twelve filaments; logged prints go into the statistics
 - **Statistics:** usage by week, month or year, broken down by material and filament, plus the top 5 filaments of the last 30 days
@@ -58,7 +59,7 @@ To try things out, you can use a different folder: `SpoolKeeper.exe --daten "D:\
 | `src\Modell.cs` | data, rules for stock and forecasts, loading and saving |
 | `src\Hauptfenster.*` | main window with its four tabs |
 | `src\Kleinleiste.cs`, `src\TraySymbol.cs` | small mode and the icon next to the clock |
-| `src\Dialoge.cs`, `src\Einfuehrung.cs`, `src\Ueber.cs` | dialogs, settings, introduction and about page |
+| `src\Dialoge.cs`, `src\Gruppen.cs`, `src\Einfuehrung.cs`, `src\Ueber.cs` | dialogs, settings, groups, introduction and about page |
 | `src\Sprache.cs` | all texts in German and English |
 | `src\Theme.xaml`, `src\Thema.cs` | look and colors |
 | `tests\LogikTests.cs` | tests without the user interface |

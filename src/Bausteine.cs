@@ -219,6 +219,7 @@ namespace Filamentbestand
             { "brief", "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2z M22 7l-10 6.5L2 7" },
             { "code", "M16 18l6-6-6-6 M8 6l-6 6 6 6" },
             { "github", "M15 22v-4a4.8 4.8 0 0 0 -1 -3.5c3 0 6 -2 6 -5.5 0.08 -1.25 -0.27 -2.48 -1 -3.5 0.28 -1.15 0.28 -2.35 0 -3.5 0 0 -1 0 -3 1.5 -2.64 -0.5 -5.36 -0.5 -8 0C6 2 5 2 5 2c-0.3 1.15 -0.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5 -0.39 0.49 -0.68 1.05 -0.85 1.65 -0.17 0.6 -0.22 1.23 -0.15 1.85v4 M9 18c-4.51 2 -5 -2 -7 -2" },
+            { "ordner", "M20 20a2 2 0 0 0 2 -2V8a2 2 0 0 0 -2 -2h-7.9a2 2 0 0 1 -1.69 -0.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0 -2 2v13a2 2 0 0 0 2 2z" },
             { "drucker", "M6 18H4a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-2 M6 9V3h12v6 M6 14h12v7H6z" }
         }.ToDictionary(p => p.Key, p => { var g = Geometry.Parse(p.Value); g.Freeze(); return g; });
 
@@ -486,10 +487,12 @@ namespace Filamentbestand
         public string Id { get { return F.Id; } }
         public string Name { get { return F.Name; } }
         public string Detail { get { return F.Material + " · " + Farben.Name(F.Farbe) + " · " + Text.Gewicht(F.SpulengewichtG); } }
-        public string Zweitzeile { get { return F.Material + " · " + Farben.Name(F.Farbe); } }
+        /// <summary>Namen der Gruppen, durch Komma getrennt; leer, wenn das Filament in keiner ist.</summary>
+        public string Gruppen = "";
+        public string Zweitzeile { get { return F.Material + " · " + Farben.Name(F.Farbe) + (Gruppen == "" ? "" : " · " + Gruppen); } }
         public string Gewicht { get { return Text.Gewicht(F.SpulengewichtG); } }
         public Brush Pinsel { get { return Ui.FarbPinsel(F.Farbe); } }
-        public string Kurzinfo { get { return Name + "\n" + Detail + "\n" + Sprache.T("Noch etwa {0}", Text.Gewicht(F.VerfuegbarG)); } }
+        public string Kurzinfo { get { return Name + "\n" + Detail + "\n" + Sprache.T("Noch etwa {0}", Text.Gewicht(F.VerfuegbarG)) + (Gruppen == "" ? "" : "\n" + Sprache.T("Gruppen: {0}", Gruppen)); } }
 
         public int Ist { get { return F.Ist; } }
         public string IstName { get { return Sprache.T("Ist-Menge {0}", F.Ist); } }
