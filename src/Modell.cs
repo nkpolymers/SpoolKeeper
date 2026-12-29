@@ -909,10 +909,24 @@ namespace Filamentbestand
         /// <summary>Name der ähnlichsten Palettenfarbe.</summary>
         public static string Name(string hex)
         {
+            var p = Naechste(hex);
+            return Sprache.T(p == null ? "Ohne Farbe" : p.Name);
+        }
+
+        /// <summary>Ähnlichste Palettenfarbe; null, wenn keine Farbe angegeben ist.</summary>
+        public static BenannteFarbe Naechste(string hex)
+        {
             hex = Normal(hex);
-            if (hex == null) return Sprache.T("Ohne Farbe");
+            if (hex == null) return null;
             double[] ziel = Lab(hex);
-            return Sprache.T(Palette.OrderBy(p => Abstand(Lab(p.Hex), ziel)).First().Name);
+            return Palette.OrderBy(p => Abstand(Lab(p.Hex), ziel)).First();
+        }
+
+        /// <summary>Die Palettenfarben, die unter den angegebenen vorkommen, in der Reihenfolge der Palette.</summary>
+        public static List<BenannteFarbe> Vorhandene(IEnumerable<string> farben)
+        {
+            var da = new HashSet<BenannteFarbe>(farben.Distinct().Select(Naechste));
+            return Palette.Where(da.Contains).ToList();
         }
 
         static double Abstand(double[] a, double[] b)

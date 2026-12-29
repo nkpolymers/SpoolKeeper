@@ -78,6 +78,8 @@ namespace Filamentbestand
             { "Bestand durchsuchen", "Search stock" },
             { "Nach Hersteller filtern", "Filter by brand" },
             { "Nach Material filtern", "Filter by material" },
+            { "Nach Farbe filtern", "Filter by color" },
+            { "Alle Farben", "All colors" },
             { "Alle Hersteller", "All brands" },
             { "Alle Materialien", "All materials" },
             { "Filament", "Filament" },

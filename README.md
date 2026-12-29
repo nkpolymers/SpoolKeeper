@@ -10,7 +10,7 @@ The file is not signed, so Windows may show a warning the first time. Choose "Mo
 
 ## Features
 
-- **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount
+- **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount; search it or filter by brand, material and color
 - **Groups:** sort filaments into groups with your own names and filter stock and statistics by them
 - **Spool empty:** takes one spool out of stock and logs the usage
 - **Finished products:** models with a picture and up to twelve filaments; logged prints go into the statistics

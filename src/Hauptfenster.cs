@@ -44,7 +44,7 @@ namespace Filamentbestand
         Kleinleiste klein; // entsteht beim ersten Wechsel in den Small Mode
 
         readonly ItemsControl liste, produktListe;
-        readonly ComboBox filterHersteller, filterMaterial, filterGruppe, leerAuswahl, statMaterial, statGruppe;
+        readonly ComboBox filterHersteller, filterMaterial, filterFarbe, filterGruppe, leerAuswahl, statMaterial, statGruppe;
         readonly TextBox suche;
         readonly FilamentFormular neuFormular = new FilamentFormular();
         readonly Diagramm diagramm;
@@ -87,6 +87,7 @@ namespace Filamentbestand
             produktListe = Ui.Teil<ItemsControl>(w, "ProduktListe");
             filterHersteller = Ui.Teil<ComboBox>(w, "FilterHersteller");
             filterMaterial = Ui.Teil<ComboBox>(w, "FilterMaterial");
+            filterFarbe = Ui.Teil<ComboBox>(w, "FilterFarbe");
             filterGruppe = Ui.Teil<ComboBox>(w, "FilterGruppe");
             statGruppe = Ui.Teil<ComboBox>(w, "StatGruppe");
             leerAuswahl = Ui.Teil<ComboBox>(w, "LeerAuswahl");
@@ -99,6 +100,7 @@ namespace Filamentbestand
             suche.TextChanged += (s, e) => ZeigeListe();
             filterHersteller.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
             filterMaterial.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
+            filterFarbe.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
             filterGruppe.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
             Ui.Teil<Button>(w, "GruppenKnopf").Click += (s, e) => MitAbdunklung(new GruppenDialog(this, lager, () => { Speichern(); ZeigeAlles(); }).Zeigen);
             liste.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(ListeKlick));
@@ -469,8 +471,41 @@ namespace Filamentbestand
             FuelleFilter(filterHersteller, Sprache.T("Alle Hersteller"), lager.Daten.Filamente.Select(f => f.Hersteller));
             FuelleFilter(filterMaterial, alleMaterialien, lager.Daten.Filamente.Select(f => f.Material));
             FuelleFilter(statMaterial, alleMaterialien, lager.Daten.Buchungen.Select(b => b.Material));
+            FuelleFarben();
             FuelleGruppen(filterGruppe, true);
             FuelleGruppen(statGruppe, false);
+        }
+
+        /// <summary>Eintrag im Farbfilter. Hex null steht für alle, ein leeres Hex für Filamente ohne Farbe.</summary>
+        class FarbEintrag
+        {
+            public string Hex { get; set; }
+            public string Name { get; set; }
+            public bool MitPunkt { get { return !string.IsNullOrEmpty(Hex); } }
+            public Brush Pinsel { get { return Ui.FarbPinsel(Hex); } }
+            public override string ToString() { return Name; }
+        }
+
+        static string FarbSchluessel(string hex)
+        {
+            var p = Farben.Naechste(hex);
+            return p == null ? "" : p.Hex;
+        }
+
+        /// <summary>Bietet die Farben im Bestand an. Ähnliche Töne mit demselben Namen sind ein Eintrag.</summary>
+        void FuelleFarben()
+        {
+            var farben = lager.Daten.Filamente.Select(f => f.Farbe).ToList();
+            var neu = new List<FarbEintrag> { new FarbEintrag { Name = Sprache.T("Alle Farben") } };
+            neu.AddRange(Farben.Vorhandene(farben).Select(p => new FarbEintrag { Hex = p.Hex, Name = Sprache.T(p.Name) }));
+            if (farben.Any(x => Farben.Normal(x) == null)) neu.Add(new FarbEintrag { Hex = "", Name = Sprache.T("Ohne Farbe") });
+            var alt = filterFarbe.ItemsSource as List<FarbEintrag>;
+            if (alt != null && alt.Select(x => x.Hex + "|" + x.Name).SequenceEqual(neu.Select(x => x.Hex + "|" + x.Name))) return;
+            var auswahl = filterFarbe.SelectedItem as FarbEintrag;
+            fuellt = true;
+            filterFarbe.ItemsSource = neu;
+            filterFarbe.SelectedIndex = auswahl == null ? 0 : Math.Max(0, neu.FindIndex(x => x.Hex == auswahl.Hex));
+            fuellt = false;
         }
 
         /// <summary>Eintrag im Gruppenfilter. Id null steht für alle, eine leere Id für Filamente ohne Gruppe.</summary>
@@ -524,10 +559,12 @@ namespace Filamentbestand
             var alle = lager.Sortiert();
             string h = filterHersteller.SelectedIndex > 0 ? (string)filterHersteller.SelectedItem : null;
             string m = filterMaterial.SelectedIndex > 0 ? (string)filterMaterial.SelectedItem : null;
+            var farbwahl = filterFarbe.SelectedItem as FarbEintrag;
+            string farbe = farbwahl == null ? null : farbwahl.Hex;
             var worte = suche.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (var f in alle) Zeile(f).Gruppen = string.Join(", ", lager.GruppenVon(f).Select(g => g.Name));
             var inGruppe = InGruppe(alle, GewaehlteGruppe(filterGruppe));
-            var sicht = inGruppe.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m))
+            var sicht = inGruppe.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m)) && (farbe == null || FarbSchluessel(f.Farbe) == farbe)
                     && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe) + " " + Zeile(f).Gruppen).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
                 .Select(Zeile).ToList();
             Uebernimm(liste, sicht);

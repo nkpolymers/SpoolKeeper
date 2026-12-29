@@ -261,6 +261,10 @@ static class LogikTests
         // Farben
         Pruefe("Palette 48", 48, Farben.Palette.Length);
         foreach (var f in Farben.Palette) Pruefe("Farbname", f.Name, Farben.Name(f.Hex));
+        Pruefe("Farbfilter: aehnliche zusammen, Reihenfolge der Palette", "Rot,Blau",
+            string.Join(",", Farben.Vorhandene(new[] { "#1D4ED8", "#1E4FD6", "#D01717", null, "xyz" }).Select(f => f.Name)));
+        Pruefe("Farbfilter: leer", 0, Farben.Vorhandene(new string[0]).Count);
+        Pruefe("Farbfilter: ohne Farbe", true, Farben.Naechste(null) == null && Farben.Naechste("") == null);
         Pruefe("kurz", "#FF0000", Farben.Normal("f00"));
         Pruefe("ungueltig", null, Farben.Normal("xyz"));
 

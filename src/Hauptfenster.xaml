@@ -36,23 +36,31 @@
                 <Button x:Name="GruppenKnopf" DockPanel.Dock="Right" Style="{StaticResource KnopfUmriss}" VerticalAlignment="Center" ToolTip="{f:T 'Gruppen anlegen und bearbeiten'}" AutomationProperties.Name="{f:T 'Gruppen'}">
                   <StackPanel Orientation="Horizontal"><f:Symbol Art="ordner" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="{f:T 'Gruppen'}"/></StackPanel>
                 </Button>
-                <StackPanel>
+                <Grid DockPanel.Dock="Right" Width="260" Margin="16,0,10,0" VerticalAlignment="Center">
+                  <TextBox x:Name="Suche" f:Ui.Platzhalter="{f:T 'Suchen, z. B. Matte oder Rot'}" AutomationProperties.Name="{f:T 'Bestand durchsuchen'}" Padding="10,0,32,0"/>
+                  <f:Symbol Art="suche" Width="15" Height="15" HorizontalAlignment="Right" Margin="0,0,12,0" Foreground="{StaticResource SchriftLeise}" IsHitTestVisible="False"/>
+                </Grid>
+                <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{f:T 'Mein Bestand'}" Style="{StaticResource H1}"/>
                   <TextBlock x:Name="BestandInfo" Style="{StaticResource Leise}" Margin="0,2,0,0"/>
                 </StackPanel>
               </DockPanel>
-              <Grid Margin="0,0,0,16">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*"/><ColumnDefinition Width="10"/>
-                  <ColumnDefinition Width="170"/><ColumnDefinition Width="10"/>
-                  <ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="Suche" f:Ui.Platzhalter="{f:T 'Suchen, z. B. Matte oder Rot'}" AutomationProperties.Name="{f:T 'Bestand durchsuchen'}" Padding="10,0,32,0"/>
-                <f:Symbol Art="suche" Width="15" Height="15" HorizontalAlignment="Right" Margin="0,0,12,0" Foreground="{StaticResource SchriftLeise}" IsHitTestVisible="False"/>
-                <ComboBox x:Name="FilterHersteller" Grid.Column="2" AutomationProperties.Name="{f:T 'Nach Hersteller filtern'}"/>
-                <ComboBox x:Name="FilterMaterial" Grid.Column="4" AutomationProperties.Name="{f:T 'Nach Material filtern'}"/>
-                <ComboBox x:Name="FilterGruppe" Grid.Column="5" Width="170" Margin="10,0,0,0" Visibility="Collapsed" AutomationProperties.Name="{f:T 'Nach Gruppe filtern'}"/>
-              </Grid>
+              <!-- Sichtbare Filter teilen sich die Breite -->
+              <UniformGrid Rows="1" Margin="0,0,-10,16">
+                <ComboBox x:Name="FilterHersteller" Margin="0,0,10,0" AutomationProperties.Name="{f:T 'Nach Hersteller filtern'}"/>
+                <ComboBox x:Name="FilterMaterial" Margin="0,0,10,0" AutomationProperties.Name="{f:T 'Nach Material filtern'}"/>
+                <ComboBox x:Name="FilterFarbe" Margin="0,0,10,0" AutomationProperties.Name="{f:T 'Nach Farbe filtern'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel>
+                        <Ellipse Width="14" Height="14" Fill="{Binding Pinsel}" Stroke="{StaticResource PunktRand}" StrokeThickness="1" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{Binding MitPunkt, Converter={StaticResource Sichtbar}}"/>
+                        <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox x:Name="FilterGruppe" Margin="0,0,10,0" Visibility="Collapsed" AutomationProperties.Name="{f:T 'Nach Gruppe filtern'}"/>
+              </UniformGrid>
               <Grid x:Name="Tabellenkopf" Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/>
