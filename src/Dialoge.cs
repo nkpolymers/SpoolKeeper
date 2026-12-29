@@ -14,6 +14,9 @@ namespace Filamentbestand
     /// <summary>Die fünf Merkmale plus Ist und Soll; auf der Hauptseite und im Bearbeiten-Dialog verwendet.</summary>
     public class FilamentFormular : UserControl
     {
+        /// <summary>Vorgabe beim Anlegen, weil die meisten Spulen 1 kg haben.</summary>
+        const double StandardGewichtG = 1000;
+
         readonly ComboBox hersteller, material, bezeichnung, gewicht;
         readonly FarbWahl farbe;
         readonly ZahlFeld ist, soll;
@@ -41,6 +44,7 @@ namespace Filamentbestand
             foreach (var c in new[] { hersteller, material, bezeichnung, gewicht }) Ui.KlickOeffnet(c);
             foreach (var c in new[] { hersteller, material })
                 c.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((s, e) => FuelleBezeichnungen()));
+            gewicht.Text = Text.Gewicht(StandardGewichtG);
         }
 
         public void Vorschlaege(Datenbestand d)
@@ -119,7 +123,8 @@ namespace Filamentbestand
 
         public void Leeren()
         {
-            foreach (var c in new[] { hersteller, material, bezeichnung, gewicht }) c.Text = "";
+            foreach (var c in new[] { hersteller, material, bezeichnung }) c.Text = "";
+            gewicht.Text = Text.Gewicht(StandardGewichtG);
             farbe.Farbe = null;
             ist.Wert = 1;
             soll.Wert = 1;
