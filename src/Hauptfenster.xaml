@@ -254,6 +254,13 @@
           </Grid>
           <ContentControl Style="{StaticResource KarteStil}" Margin="0,16,0,0">
             <StackPanel>
+              <TextBlock Text="{f:T 'Top 5 Filamente'}" Style="{StaticResource H1}"/>
+              <TextBlock Text="{f:T 'Am meisten verbraucht in den letzten 30 Tagen.'}" Style="{StaticResource Leise}" Margin="0,2,0,10"/>
+              <StackPanel x:Name="TopListe"/>
+            </StackPanel>
+          </ContentControl>
+          <ContentControl Style="{StaticResource KarteStil}" Margin="0,16,0,0">
+            <StackPanel>
               <TextBlock Text="{f:T 'Letzte Buchungen'}" Style="{StaticResource H1}"/>
               <TextBlock Text="{f:T 'Die jeweils neueste Buchung lässt sich rückgängig machen.'}" Style="{StaticResource Leise}" Margin="0,2,0,10"/>
               <StackPanel x:Name="BuchungsListe"/>

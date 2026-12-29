@@ -201,6 +201,16 @@ static class LogikTests
         Pruefe("Monate", "Jan", Statistik.Fenster(Zeitraum.Monat, tag, 12, 0)[0].Kurz);
         Pruefe("Materialfilter", 0, Statistik.In(viele, Statistik.Hole(Zeitraum.Jahr, tag), "PETG").Count());
 
+            // Top 5: nur die letzten 30 Tage, je Filament zusammengezählt, meistverbrauchtes zuerst
+            Func<string, int, double, Buchung> verbrauch = (id, vorTagen, menge) => new Buchung { FilamentId = id, FilamentName = "F" + id, Material = "PLA", Farbe = "#111111", Zeit = tag.AddDays(-vorTagen), Gramm = menge };
+            var fuerTop = new[]
+            {
+                verbrauch("1", 1, 10), verbrauch("2", 2, 50), verbrauch("3", 3, 30), verbrauch("4", 4, 20), verbrauch("5", 5, 60), verbrauch("6", 6, 5),
+                verbrauch("1", 29, 35), verbrauch("6", 30, 900), verbrauch("7", 45, 900), verbrauch("8", 1, 0)
+            };
+            Pruefe("Top 5", "F5 60|F2 50|F1 45|F3 30|F4 20", string.Join("|", Statistik.Top(fuerTop, tag, 30, 5).Select(x => x.Name + " " + x.Gramm)));
+            Pruefe("Top 5 leer", 0, Statistik.Top(new Buchung[0], tag, 30, 5).Count);
+
         // Zahlen
         double g;
         Pruefe("1 kg", true, Text.LiesGewicht("1 kg", out g)); Pruefe("= 1000", 1000.0, g);

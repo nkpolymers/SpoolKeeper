@@ -813,7 +813,56 @@ namespace Filamentbestand
             Ui.Teil<Button>(w, "FensterVor").IsEnabled = seite > 0;
             Ui.Teil<Button>(w, "FensterZurueck").IsEnabled = alle.Any(b => b.Zeit < a.Start);
             ZeigeAnteile();
+            ZeigeTop(heute);
             ZeigeBuchungen();
+        }
+
+        /// <summary>Balken, der <paramref name="anteil"/> (0 bis 1) der Breite füllt.</summary>
+        static Grid Bahn(double anteil)
+        {
+            var bahn = new Grid { Height = 6 };
+            bahn.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(anteil, GridUnitType.Star) });
+            bahn.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - anteil, GridUnitType.Star) });
+            var grund = new Border { Background = Ui.Pinsel("Schwebe"), CornerRadius = new CornerRadius(3) };
+            Grid.SetColumnSpan(grund, 2);
+            bahn.Children.Add(grund);
+            bahn.Children.Add(new Border { Background = Ui.Pinsel("Primaer"), CornerRadius = new CornerRadius(3) });
+            return bahn;
+        }
+
+        /// <summary>Gilt wie die Kacheln immer für alles, unabhängig von Zeitraum und Materialfilter des Diagramms.</summary>
+        void ZeigeTop(DateTime jetzt)
+        {
+            var feld = Ui.Teil<StackPanel>(w, "TopListe");
+            feld.Children.Clear();
+            var top = Statistik.Top(lager.Daten.Buchungen, jetzt, 30, 5);
+            if (top.Count == 0) feld.Children.Add(Ui.Block("In den letzten 30 Tagen wurde nichts verbraucht.", "Leise"));
+            for (int i = 0; i < top.Count; i++)
+            {
+                var x = top[i];
+                var zeile = new DockPanel { Height = 52 };
+                zeile.Children.Add(new TextBlock { Text = (i + 1).ToString(), Width = 26, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                var punkt = Ui.Punkt(x.Farbe, 22);
+                punkt.Margin = new Thickness(0, 0, 12, 0);
+                zeile.Children.Add(punkt);
+                zeile.Children.Add(new StackPanel
+                {
+                    Width = 260, VerticalAlignment = VerticalAlignment.Center,
+                    Children =
+                    {
+                        new TextBlock { Text = x.Name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = x.Name },
+                        new TextBlock { Text = x.Material + " · " + Farben.Name(x.Farbe), Style = Ui.Stil("Leise"), TextTrimming = TextTrimming.CharacterEllipsis }
+                    }
+                });
+                var wert = new TextBlock { Text = Text.Gewicht(x.Gramm), Width = 90, TextAlignment = TextAlignment.Right, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(wert, Dock.Right);
+                zeile.Children.Add(wert);
+                var bahn = Bahn(x.Gramm / top[0].Gramm);
+                bahn.Margin = new Thickness(16, 0, 0, 0);
+                bahn.VerticalAlignment = VerticalAlignment.Center;
+                zeile.Children.Add(bahn);
+                feld.Children.Add(new Border { BorderBrush = Ui.Pinsel("Rand"), BorderThickness = new Thickness(0, 1, 0, 0), Child = zeile });
+            }
         }
 
         void ZeigeAnteile()
@@ -840,14 +889,8 @@ namespace Filamentbestand
                 DockPanel.SetDock(wert, Dock.Right);
                 kopf.Children.Add(wert);
                 kopf.Children.Add(new TextBlock { Text = x.Name, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = x.Name });
-                double anteil = x.Gramm / posten[0].Gramm;
-                var bahn = new Grid { Height = 6, Margin = new Thickness(0, 6, 0, 14) };
-                bahn.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(anteil, GridUnitType.Star) });
-                bahn.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - anteil, GridUnitType.Star) });
-                var grund = new Border { Background = Ui.Pinsel("Schwebe"), CornerRadius = new CornerRadius(3) };
-                Grid.SetColumnSpan(grund, 2);
-                bahn.Children.Add(grund);
-                bahn.Children.Add(new Border { Background = Ui.Pinsel("Primaer"), CornerRadius = new CornerRadius(3) });
+                var bahn = Bahn(x.Gramm / posten[0].Gramm);
+                bahn.Margin = new Thickness(0, 6, 0, 14);
                 feld.Children.Add(kopf);
                 feld.Children.Add(bahn);
             }

@@ -680,6 +680,7 @@ namespace Filamentbestand
     {
         public string Schluessel { get; set; }
         public string Name { get; set; }
+        public string Material { get; set; }
         public string Farbe { get; set; }
         public double Gramm { get; set; }
     }
@@ -750,10 +751,17 @@ namespace Filamentbestand
                 {
                     Schluessel = g.Key,
                     Name = nachFilament ? g.Last().FilamentName : g.Last().Material,
+                    Material = g.Last().Material,
                     Farbe = nachFilament ? g.Last().Farbe : null,
                     Gramm = g.Sum(b => b.Gramm)
                 })
                 .OrderByDescending(p => p.Gramm).ThenBy(p => p.Name).ToList();
+        }
+
+        /// <summary>Die meistverbrauchten Filamente der letzten <paramref name="tage"/> Tage.</summary>
+        public static List<Posten> Top(IEnumerable<Buchung> alle, DateTime jetzt, int tage, int anzahl)
+        {
+            return Aufteilen(alle.Where(b => b.Zeit > jetzt.AddDays(-tage)), true).Take(anzahl).ToList();
         }
     }
 

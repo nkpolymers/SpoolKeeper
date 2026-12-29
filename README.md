@@ -13,7 +13,7 @@ The file is not signed, so Windows may show a warning the first time. Choose "Mo
 - **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount
 - **Spool empty:** takes one spool out of stock and logs the usage
 - **Finished products:** models with a picture and up to twelve filaments; logged prints go into the statistics
-- **Statistics:** usage by week, month or year, broken down by material and filament
+- **Statistics:** usage by week, month or year, broken down by material and filament, plus the top 5 filaments of the last 30 days
 - **Alerts and forecasts:** tells you when something drops below target or will run out soon at your current usage
 - **Small mode:** a small bar to keep open on the side, with an icon next to the clock
 - English and German, light and dark mode, and a short introduction on first start
