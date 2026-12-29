@@ -104,6 +104,23 @@ namespace Filamentbestand
             { "Lege rechts dein erstes Filament an. Es erscheint dann hier mit Ist- und Soll-Menge.", "Add your first filament on the right. It will then appear here with its stock and target amounts." },
             { "Ändere die Suche oder setze die Filter zurück.", "Change the search or reset the filters." },
 
+            // Ampel
+            { "Gedeckt", "Covered" },
+            { "{0} gedeckt", "{0} covered" },
+            { "Mit Alternativen gedeckt", "Covered by alternatives" },
+            { "Beim aktuellen Verbrauch bald leer", "Running out soon at the current usage" },
+            { "Unter Soll, aber zusammen mit den Alternativen reicht es", "Below target, but enough together with the alternatives" },
+            { "Es ist weniger da als gewünscht, aber zusammen mit den Alternativen reicht es.", "There is less than you want, but together with the alternatives it is enough." },
+
+            // Alternativen
+            { "Alternative für", "Alternative to" },
+            { "Alternative für {0}", "Alternative to {0}" },
+            { "Alternativen: {0}", "Alternatives: {0}" },
+            { "Alternative im Bestand: {0}, {1}", "Alternative in stock: {0}, {1}" },
+            { "Dieses Filament kann ein anderes ersetzen", "This filament can replace another one" },
+            { "Filament, das ersetzt werden kann", "Filament that can be replaced" },
+            { "Bitte das Filament wählen, für das dieses eine Alternative ist.", "Please choose the filament this one is an alternative to." },
+
             // Gruppen
             { "Gruppen", "Groups" },
             { "Gruppen: {0}", "Groups: {0}" },
@@ -402,8 +419,8 @@ namespace Filamentbestand
             { "Rückgängig machen", "Undo" },
             { "Vertippt? Unter „Letzte Buchungen“ nimmst du die jeweils neueste Buchung zurück.", "Made a mistake? Under “Latest entries” you can undo the most recent entry." },
             { "SpoolKeeper meldet sich, wenn ein Filament knapp wird.", "SpoolKeeper lets you know when a filament is running low." },
-            { "Es sind weniger Spulen da, als du haben möchtest.", "You have fewer spools than you want to have." },
-            { "Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.", "At your current usage, the filament will be used up in a few days." },
+            { "Rot: Es sind weniger Spulen da, als du haben möchtest. Grün: Zusammen mit den Alternativen reicht es.", "Red: You have fewer spools than you want to have. Green: Together with the alternatives, it is enough." },
+            { "Gelb: Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.", "Yellow: At your current usage, the filament will be used up in a few days." },
             { "Was sich erledigt hat, bleibt im Reiter „Hinweise“ nachlesbar.", "Resolved alerts can still be found in the “Alerts” tab." },
             { "Verbrauchsprognosen", "Usage forecasts" },
             { "SpoolKeeper schätzt, wie lange ein Filament noch reicht.", "SpoolKeeper estimates how long a filament will last." },

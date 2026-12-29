@@ -27,6 +27,8 @@ namespace Filamentbestand
         /// nicht als leer gemeldet wurde. Verhindert, dass Verbrauch doppelt gezählt wird.
         /// </summary>
         [DataMember(Order = 9)] public double GebuchtG { get; set; }
+        /// <summary>Id des Filaments, das dieses ersetzen kann; sonst null. Mengen werden trotzdem getrennt gezählt.</summary>
+        [DataMember(Order = 10, EmitDefaultValue = false)] public string AlternativeFuerId { get; set; }
 
         public Filament()
         {
@@ -194,12 +196,37 @@ namespace Filamentbestand
         public int GanzeTage { get { return (int)Math.Min(99999, Math.Floor(Tage + 1e-9)); } }
     }
 
+    /// <summary>Dringlichkeit eines Hinweises; je größer, desto dringender.</summary>
+    public enum Ampel
+    {
+        Keine,
+        /// <summary>Unter Soll, aber zusammen mit den Alternativen reicht es.</summary>
+        Gruen,
+        /// <summary>Bald leer.</summary>
+        Gelb,
+        /// <summary>Unter Soll.</summary>
+        Rot
+    }
+
     /// <summary>Ein aktueller Hinweis zu einem Filament: unter Soll oder, mit Prognose, bald leer.</summary>
     public class Warnung
     {
         public Filament F;
         public Prognose Leerlauf;
-        public string Schluessel { get { return F.Id + (Leerlauf == null ? "" : "|leer"); } }
+        /// <summary>Filamente im Bestand, die als Ersatz eingetragen sind.</summary>
+        public List<Filament> Alternativen = new List<Filament>();
+        public Ampel Stufe
+        {
+            get { return Leerlauf != null ? Ampel.Gelb : F.Ist + Alternativen.Sum(a => a.Ist) >= F.Soll ? Ampel.Gruen : Ampel.Rot; }
+        }
+
+        /// <summary>Grün hat einen eigenen Schlüssel, damit es neu gemeldet wird, wenn die Alternative nicht mehr reicht.</summary>
+        public string Schluessel { get { return F.Id + (Leerlauf != null ? "|leer" : Stufe == Ampel.Gruen ? GruenEndung : ""); } }
+
+        /// <summary>Alles, was mit diesem Hinweis als gemeldet gilt. Wer Rot kennt, muss die Besserung auf Grün nicht gemeldet bekommen.</summary>
+        public IEnumerable<string> Bekannt { get { return Stufe == Ampel.Rot ? new[] { Schluessel, Schluessel + GruenEndung } : new[] { Schluessel }; } }
+
+        const string GruenEndung = "|gedeckt";
     }
 
     [DataContract(Namespace = "")]
@@ -328,10 +355,18 @@ namespace Filamentbestand
                 .Where(x => x.Leerlauf != null && x.Leerlauf.Tage < WarnTage).OrderBy(x => x.Leerlauf.Tage).ToList();
         }
 
-        /// <summary>Alle aktuellen Hinweise: erst unter Soll, dann bald leer. Ein Filament kann in beiden Gruppen stehen.</summary>
+        /// <summary>Alle aktuellen Hinweise, der dringendste zuerst. Ein Filament kann zugleich unter Soll und bald leer sein.</summary>
         public List<Warnung> Warnungen(DateTime jetzt)
         {
-            return UnterSoll().Select(f => new Warnung { F = f }).Concat(BaldLeer(jetzt)).ToList();
+            var alle = UnterSoll().Select(f => new Warnung { F = f }).Concat(BaldLeer(jetzt)).ToList();
+            foreach (var w in alle) w.Alternativen = AlternativenZu(w.F).Where(f => f.Ist > 0).ToList();
+            return alle.OrderByDescending(w => w.Stufe).ToList();
+        }
+
+        /// <summary>Alle Filamente, die als Alternative für dieses eingetragen sind.</summary>
+        public List<Filament> AlternativenZu(Filament f)
+        {
+            return Sortiere(Daten.Filamente.Where(x => x.AlternativeFuerId == f.Id && x != f));
         }
 
         const int MaxAbgelaufen = 500;
@@ -404,9 +439,11 @@ namespace Filamentbestand
             return geaendert;
         }
 
-        public List<Filament> Sortiert()
+        public List<Filament> Sortiert() { return Sortiere(Daten.Filamente); }
+
+        static List<Filament> Sortiere(IEnumerable<Filament> filamente)
         {
-            return Daten.Filamente
+            return filamente
                 .OrderBy(f => f.Hersteller, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(f => f.Material, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(f => f.Bezeichnung, StringComparer.CurrentCultureIgnoreCase)
@@ -449,6 +486,7 @@ namespace Filamentbestand
         {
             Daten.Filamente.Remove(f);
             foreach (var g in Daten.Gruppen) g.FilamentIds.Remove(f.Id);
+            foreach (var a in Daten.Filamente.Where(x => x.AlternativeFuerId == f.Id)) a.AlternativeFuerId = null;
             foreach (var m in Daten.Produkte.SelectMany(p => p.Materialien))
                 if (m.FilamentId == f.Id) m.FilamentId = null;
         }
@@ -825,6 +863,8 @@ namespace Filamentbestand
         public static string Datum(DateTime d) { return d.ToString(Sprache.Englisch ? "d MMM yyyy" : "dd.MM.yyyy", Sprache.Kultur); }
 
         public static string Zeitpunkt(DateTime d) { return Datum(d) + d.ToString(", HH:mm", Sprache.Kultur); }
+
+        public static string MitFarbe(Filament f) { return f.Name + " (" + Farben.Name(f.Farbe) + ")"; }
 
         public static string Gewicht(double g)
         {

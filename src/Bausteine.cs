@@ -70,6 +70,16 @@ namespace Filamentbestand
             return b;
         }
 
+        public static Brush AmpelPinsel(Ampel stufe)
+        {
+            return Pinsel(stufe == Ampel.Rot ? "AmpelRot" : stufe == Ampel.Gruen ? "AmpelGruen" : "Warnung");
+        }
+
+        public static Ellipse AmpelPunkt(Ampel stufe)
+        {
+            return new Ellipse { Width = 8, Height = 8, Fill = AmpelPinsel(stufe), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) };
+        }
+
         public static Ellipse Punkt(string hex, double groesse)
         {
             return new Ellipse
@@ -489,10 +499,17 @@ namespace Filamentbestand
         public string Detail { get { return F.Material + " · " + Farben.Name(F.Farbe) + " · " + Text.Gewicht(F.SpulengewichtG); } }
         /// <summary>Namen der Gruppen, durch Komma getrennt; leer, wenn das Filament in keiner ist.</summary>
         public string Gruppen = "";
+        /// <summary>Das Filament, das dieses ersetzen kann, mit Farbe; leer, wenn keines eingetragen ist.</summary>
+        public string Original = "";
+        /// <summary>Filamente, die dieses ersetzen können, durch Komma getrennt.</summary>
+        public string Ersatz = "";
+        public bool IstAlternative { get { return Original != ""; } }
+        public string AlternativZeile { get { return Sprache.T("Alternative für {0}", Original); } }
         public string Zweitzeile { get { return F.Material + " · " + Farben.Name(F.Farbe) + (Gruppen == "" ? "" : " · " + Gruppen); } }
         public string Gewicht { get { return Text.Gewicht(F.SpulengewichtG); } }
         public Brush Pinsel { get { return Ui.FarbPinsel(F.Farbe); } }
-        public string Kurzinfo { get { return Name + "\n" + Detail + "\n" + Sprache.T("Noch etwa {0}", Text.Gewicht(F.VerfuegbarG)) + (Gruppen == "" ? "" : "\n" + Sprache.T("Gruppen: {0}", Gruppen)); } }
+        public string Kurzinfo { get { return Name + "\n" + Detail + "\n" + Sprache.T("Noch etwa {0}", Text.Gewicht(F.VerfuegbarG)) + (Gruppen == "" ? "" : "\n" + Sprache.T("Gruppen: {0}", Gruppen))
+            + (IstAlternative ? "\n" + AlternativZeile : "") + (Ersatz == "" ? "" : "\n" + Sprache.T("Alternativen: {0}", Ersatz)); } }
 
         public int Ist { get { return F.Ist; } }
         public string IstName { get { return Sprache.T("Ist-Menge {0}", F.Ist); } }
@@ -503,8 +520,26 @@ namespace Filamentbestand
             set { if (F.Soll != value) { F.Soll = value; geaendert(this); } }
         }
 
-        public bool Fehlt { get { return F.Fehlend > 0; } }
-        public string Status { get { return Fehlt ? Text.Anzahl(F.Fehlend, "{0} fehlt", "{0} fehlen") : Sprache.T("Im Soll"); } }
+        /// <summary>Der dringendste aktuelle Hinweis zu diesem Filament.</summary>
+        public Ampel Stufe;
+        public bool HatHinweis { get { return Stufe != Ampel.Keine; } }
+        public Brush StufenPinsel { get { return Ui.AmpelPinsel(Stufe); } }
+        public string Status
+        {
+            get
+            {
+                return Stufe == Ampel.Rot ? Text.Anzahl(F.Fehlend, "{0} fehlt", "{0} fehlen")
+                    : Sprache.T(Stufe == Ampel.Gelb ? "Bald leer" : Stufe == Ampel.Gruen ? "Gedeckt" : "Im Soll");
+            }
+        }
+        public string StatusInfo
+        {
+            get
+            {
+                return Stufe == Ampel.Keine ? null : Sprache.T(Stufe == Ampel.Rot ? "Unter Soll" : Stufe == Ampel.Gelb
+                    ? "Beim aktuellen Verbrauch bald leer" : "Unter Soll, aber zusammen mit den Alternativen reicht es");
+            }
+        }
 
         public override string ToString() { return Name + " " + Detail; }
     }

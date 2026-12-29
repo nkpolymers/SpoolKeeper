@@ -47,8 +47,8 @@ namespace Filamentbestand
                 "spule", "Aufteilung ansehen", "Du siehst, welche Materialien und Filamente am meisten verbraucht wurden.",
                 "zurueck", "Rückgängig machen", "Vertippt? Unter „Letzte Buchungen“ nimmst du die jeweils neueste Buchung zurück.");
             Neu("Hinweise", "SpoolKeeper meldet sich, wenn ein Filament knapp wird.", BildHinweise,
-                "warnung", "Unter Soll", "Es sind weniger Spulen da, als du haben möchtest.",
-                "glocke", "Bald leer", "Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.",
+                "warnung", "Unter Soll", "Rot: Es sind weniger Spulen da, als du haben möchtest. Grün: Zusammen mit den Alternativen reicht es.",
+                "glocke", "Bald leer", "Gelb: Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.",
                 "haken", "Abgelaufene Hinweise", "Was sich erledigt hat, bleibt im Reiter „Hinweise“ nachlesbar.");
             Neu("Verbrauchsprognosen", "SpoolKeeper schätzt, wie lange ein Filament noch reicht.", BildPrognose,
                 "spule", "So wird gerechnet", "Der Rest wird durch deinen Verbrauch pro Tag geteilt. Voreingestellt zählen dafür die letzten 30 Tage.",
@@ -189,7 +189,7 @@ namespace Filamentbestand
                 Child = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
-                    Children = { new Ellipse { Width = 7, Height = 7, Fill = Ui.Pinsel("Warnung"), Margin = new Thickness(0, 0, 6, 0) }, Fett(Text.Anzahl(1, "{0} fehlt", "{0} fehlen"), 12) }
+                    Children = { Ui.AmpelPunkt(Ampel.Rot), Fett(Text.Anzahl(1, "{0} fehlt", "{0} fehlen"), 12) }
                 }
             };
             var soll = Wert("Soll", "2");

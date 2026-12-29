@@ -24,6 +24,9 @@ namespace Filamentbestand
         readonly FrameworkElement gruppenFeld;
         readonly Panel gruppen;
         readonly HashSet<string> gewaehlteGruppen = new HashSet<string>();
+        readonly FrameworkElement alternativFeld;
+        readonly CheckBox istAlternative;
+        readonly ComboBox original;
         Datenbestand daten;
 
         public FilamentFormular()
@@ -41,14 +44,21 @@ namespace Filamentbestand
             fehler = Ui.Teil<TextBlock>(w, "Fehler");
             gruppenFeld = Ui.Teil<FrameworkElement>(w, "GruppenFeld");
             gruppen = Ui.Teil<Panel>(w, "Gruppen");
+            alternativFeld = Ui.Teil<FrameworkElement>(w, "AlternativFeld");
+            istAlternative = Ui.Teil<CheckBox>(w, "IstAlternative");
+            original = Ui.Teil<ComboBox>(w, "Original");
+            istAlternative.Checked += (s, e) => original.Visibility = Visibility.Visible;
+            istAlternative.Unchecked += (s, e) => original.Visibility = Visibility.Collapsed;
             foreach (var c in new[] { hersteller, material, bezeichnung, gewicht }) Ui.KlickOeffnet(c);
             foreach (var c in new[] { hersteller, material })
                 c.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((s, e) => FuelleBezeichnungen()));
             gewicht.Text = Text.Gewicht(StandardGewichtG);
         }
 
-        public void Vorschlaege(Datenbestand d)
+        /// <param name="selbst">Das bearbeitete Filament; es kann nicht seine eigene Alternative sein.</param>
+        public void Vorschlaege(Lager lager, Filament selbst = null)
         {
+            var d = lager.Daten;
             daten = d;
             Fuelle(hersteller, Katalog.Hersteller(d));
             Fuelle(material, Katalog.Materialien(d));
@@ -56,6 +66,27 @@ namespace Filamentbestand
             FuelleBezeichnungen();
             gewaehlteGruppen.IntersectWith(d.Gruppen.Select(g => g.Id));
             ZeigeGruppen();
+            string vorher = GewaehltesOriginal;
+            original.ItemsSource = lager.Sortiert().Where(f => f != selbst).Select(f => new FilamentZeile(f, null)).ToList();
+            alternativFeld.Visibility = original.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (vorher != null) WaehleOriginal(vorher);
+            else if (original.Items.Count == 0) istAlternative.IsChecked = false;
+        }
+
+        string GewaehltesOriginal
+        {
+            get
+            {
+                var z = original.SelectedItem as FilamentZeile;
+                return istAlternative.IsChecked == true && z != null ? z.Id : null;
+            }
+        }
+
+        /// <summary>Setzt Haken und Auswahl; null oder ein gelöschtes Filament nimmt den Haken weg.</summary>
+        void WaehleOriginal(string id)
+        {
+            original.SelectedItem = original.Items.Cast<FilamentZeile>().FirstOrDefault(z => z.Id == id);
+            istAlternative.IsChecked = original.SelectedItem != null;
         }
 
         /// <summary>Ids der angekreuzten Gruppen.</summary>
@@ -110,6 +141,7 @@ namespace Filamentbestand
             farbe.Farbe = f.Farbe;
             ist.Wert = f.Ist;
             soll.Wert = f.Soll;
+            WaehleOriginal(f.AlternativeFuerId);
         }
 
         /// <summary>Behält Hersteller, Material und Gruppen, damit sich mehrere Farben schnell nacheinander anlegen lassen.</summary>
@@ -119,6 +151,7 @@ namespace Filamentbestand
             farbe.Farbe = null;
             ist.Wert = 1;
             soll.Wert = 1;
+            WaehleOriginal(null);
         }
 
         public void Leeren()
@@ -129,6 +162,7 @@ namespace Filamentbestand
             ist.Wert = 1;
             soll.Wert = 1;
             fehler.Text = "";
+            WaehleOriginal(null);
             WaehleGruppen(new string[0]);
         }
 
@@ -140,7 +174,7 @@ namespace Filamentbestand
             var f = new Filament
             {
                 Hersteller = Ui.Eintrag(hersteller), Material = Ui.Eintrag(material), Bezeichnung = Ui.Eintrag(bezeichnung),
-                Farbe = farbe.Farbe, Ist = ist.Wert, Soll = soll.Wert
+                Farbe = farbe.Farbe, Ist = ist.Wert, Soll = soll.Wert, AlternativeFuerId = GewaehltesOriginal
             };
             double g;
             string meldung = "";
@@ -149,6 +183,7 @@ namespace Filamentbestand
             else if (f.Bezeichnung == "") meldung = "Bitte eine Herstellerbezeichnung wählen oder eintippen.";
             else if (!Text.LiesGewicht(gewicht.Text, out g) || g < 10 || g > 50000) meldung = "Bitte ein Spulengewicht zwischen 10 g und 50 kg angeben, z. B. \"750 g\" oder \"1 kg\".";
             else if (f.Farbe == null) meldung = "Bitte eine Farbe wählen.";
+            else if (istAlternative.IsChecked == true && f.AlternativeFuerId == null) meldung = "Bitte das Filament wählen, für das dieses eine Alternative ist.";
             else f.SpulengewichtG = g;
             ZeigeFehler(meldung);
             return meldung == "" ? f : null;
@@ -173,7 +208,7 @@ namespace Filamentbestand
             : base(besitzer, "Filament bearbeiten", "Änderungen gelten auch für Produkte, die dieses Filament verwenden.", 400)
         {
             var form = new FilamentFormular();
-            form.Vorschlaege(lager.Daten);
+            form.Vorschlaege(lager, f);
             form.Zeige(f);
             form.WaehleGruppen(lager.GruppenVon(f).Select(g => g.Id));
             Inhalt.Children.Add(form);
@@ -188,6 +223,7 @@ namespace Filamentbestand
                 Gruppen = form.GewaehlteGruppen.ToList();
                 DialogResult = true;
             }).IsDefault = true;
+            SizeChanged += (s, e) => Platz.HalteImBild(this);
         }
     }
 
@@ -198,12 +234,13 @@ namespace Filamentbestand
         public static string Kurz(List<Warnung> liste)
         {
             int leer = liste.Count(x => x.Leerlauf != null);
-            return Sprache.T(leer == 0 ? "{0} unter Soll" : leer == liste.Count ? "{0} bald leer" : "{0} Hinweise", liste.Count);
+            return Sprache.T(liste.Count > 0 && liste.All(x => x.Stufe == Ampel.Gruen) ? "{0} gedeckt" : leer == 0 ? "{0} unter Soll" : leer == liste.Count ? "{0} bald leer" : "{0} Hinweise", liste.Count);
         }
 
         static string Erklaerung(List<Warnung> liste, int warnTage)
         {
             int leer = liste.Count(x => x.Leerlauf != null);
+            if (liste.All(x => x.Stufe == Ampel.Gruen)) return Sprache.T("Es ist weniger da als gewünscht, aber zusammen mit den Alternativen reicht es.");
             if (leer == 0) return Text.Anzahl(liste.Count, "Von diesem Filament ist weniger da als gewünscht.", "Von diesen {0} Filamenten ist weniger da als gewünscht.");
             if (leer == liste.Count) return Sprache.T(leer == 1 ? "Beim aktuellen Verbrauch reicht dieses Filament weniger als {0}." : "Beim aktuellen Verbrauch reichen diese Filamente weniger als {0}.",
                 Text.Anzahl(warnTage, "{0} Tag", "{0} Tage"));
@@ -211,7 +248,7 @@ namespace Filamentbestand
         }
 
         public WarnDialog(Window besitzer, List<Warnung> liste, int warnTage)
-            : base(besitzer, liste.All(x => x.Leerlauf == null) ? "Sollmenge unterschritten" : liste.All(x => x.Leerlauf != null) ? "Bald leer" : "Filament wird knapp",
+            : base(besitzer, liste.All(x => x.Stufe == Ampel.Gruen) ? "Mit Alternativen gedeckt" : liste.All(x => x.Leerlauf == null) ? "Sollmenge unterschritten" : liste.All(x => x.Leerlauf != null) ? "Bald leer" : "Filament wird knapp",
                 Erklaerung(liste, warnTage), 460)
         {
             Fuelle(Inhalt, liste);
@@ -232,14 +269,26 @@ namespace Filamentbestand
                 zeile.Children.Add(punkt);
                 var menge = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
                 DockPanel.SetDock(menge, Dock.Right);
-                menge.Children.Add(new TextBlock { Text = p != null ? Text.Reicht(p.GanzeTage, p.RestG, false) : Text.Anzahl(f.Fehlend, "{0} Spule fehlt", "{0} Spulen fehlen"), FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right });
+                string stand = p != null ? Text.Reicht(p.GanzeTage, p.RestG, false) : liste[i].Stufe == Ampel.Gruen ? Sprache.T("Gedeckt") : Text.Anzahl(f.Fehlend, "{0} Spule fehlt", "{0} Spulen fehlen");
+                menge.Children.Add(new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+                    Children = { Ui.AmpelPunkt(liste[i].Stufe), new TextBlock { Text = stand, FontSize = 13.5, FontWeight = FontWeights.SemiBold } }
+                });
                 menge.Children.Add(new TextBlock { Text = p != null ? Text.Verbrauch(p.RestG, p.ProTagG) : Sprache.T("Ist {0} · Soll {1}", f.Ist, f.Soll), Style = Ui.Stil("Leise"), TextAlignment = TextAlignment.Right });
                 zeile.Children.Add(menge);
                 var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 name.Children.Add(new TextBlock { Text = f.Name, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
                 name.Children.Add(new TextBlock { Text = f.Material + " · " + Farben.Name(f.Farbe) + " · " + Text.Gewicht(f.SpulengewichtG), Style = Ui.Stil("Leise") });
                 zeile.Children.Add(name);
-                ziel.Children.Add(new Border { BorderBrush = Ui.Pinsel("Rand"), BorderThickness = new Thickness(0, 1, 0, i == liste.Count - 1 ? 1 : 0), Child = zeile });
+                var block = new StackPanel { Children = { zeile } };
+                foreach (var a in liste[i].Alternativen)
+                    block.Children.Add(new TextBlock
+                    {
+                        Text = Sprache.T("Alternative im Bestand: {0}, {1}", Text.MitFarbe(a), Text.Spulen(a.Ist)),
+                        FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(38, -4, 0, 10)
+                    });
+                ziel.Children.Add(new Border { BorderBrush = Ui.Pinsel("Rand"), BorderThickness = new Thickness(0, 1, 0, i == liste.Count - 1 ? 1 : 0), Child = block });
             }
         }
     }

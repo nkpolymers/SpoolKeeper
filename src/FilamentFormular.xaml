@@ -31,5 +31,11 @@
     <TextBlock Text="{f:T 'Gruppen'}" Style="{StaticResource Feldname}"/>
     <ScrollViewer MaxHeight="102"><WrapPanel x:Name="Gruppen"/></ScrollViewer>
   </StackPanel>
+  <StackPanel x:Name="AlternativFeld" Margin="0,8,0,0" Visibility="Collapsed">
+    <CheckBox x:Name="IstAlternative" Style="{StaticResource ZeilenWahl}" Margin="-8,0,-4,0" ToolTip="{f:T 'Dieses Filament kann ein anderes ersetzen'}" AutomationProperties.Name="{f:T 'Alternative für'}">
+      <TextBlock Text="{f:T 'Alternative für'}" FontSize="13" FontWeight="SemiBold"/>
+    </CheckBox>
+    <ComboBox x:Name="Original" Margin="0,4,0,0" Visibility="Collapsed" ItemTemplate="{StaticResource FilamentVorlage}" f:Ui.Platzhalter="{f:T 'Filament wählen'}" AutomationProperties.Name="{f:T 'Filament, das ersetzt werden kann'}"/>
+  </StackPanel>
   <TextBlock x:Name="Fehler" Text="" Style="{StaticResource FehlerText}" Margin="0,12,0,0"/>
 </StackPanel>

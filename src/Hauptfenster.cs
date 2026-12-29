@@ -71,7 +71,7 @@ namespace Filamentbestand
 
             Title = "SpoolKeeper";
             Width = Math.Min(1320, SystemParameters.WorkArea.Width);
-            Height = Math.Min(930, SystemParameters.WorkArea.Height);
+            Height = Math.Min(955, SystemParameters.WorkArea.Height);
             MinWidth = Math.Min(1180, Width);
             MinHeight = Math.Min(620, Height);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -366,7 +366,7 @@ namespace Filamentbestand
             ZeigeFilter();
             ZeigeListe();
             ZeigeWarnKnopf();
-            neuFormular.Vorschlaege(lager.Daten);
+            neuFormular.Vorschlaege(lager);
             ZeigeProdukte();
             ZeigeStatistik();
             ZeigeHinweise();
@@ -402,7 +402,7 @@ namespace Filamentbestand
 
         List<Warnung> Warnungen() { return lager.Warnungen(DateTime.Now); }
 
-        void MerkeWarnungen(List<Warnung> alle) { bekannteWarnungen = new HashSet<string>(alle.Select(x => x.Schluessel)); }
+        void MerkeWarnungen(List<Warnung> alle) { bekannteWarnungen = new HashSet<string>(alle.SelectMany(x => x.Bekannt)); }
 
         /// <summary>Warnt bei allem, was neu unter Soll liegt oder bald leer ist, und bei <paramref name="immer"/> auch erneut.</summary>
         void PruefeWarnungen(Filament immer)
@@ -425,10 +425,23 @@ namespace Filamentbestand
             var alle = Warnungen();
             int n = alle.Count;
             string text = WarnDialog.Kurz(alle);
-            if (klein != null) klein.ZeigeAnzahl(n, text);
+            var stufe = n == 0 ? Ampel.Keine : alle[0].Stufe; // der dringendste steht vorn
+            if (klein != null) klein.ZeigeAnzahl(n, text, stufe);
+            Ui.Teil<System.Windows.Shapes.Ellipse>(w, "WarnPunkt").Fill = Ui.AmpelPinsel(stufe);
             Ui.Teil<Button>(w, "WarnKnopf").Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
             Ui.Teil<TextBlock>(w, "WarnText").Text = text;
             AutomationProperties.SetName(Ui.Teil<Button>(w, "WarnKnopf"), text);
+
+            var stufen = alle.GroupBy(x => x.F.Id).ToDictionary(g => g.Key, g => g.Max(x => x.Stufe));
+            foreach (var f in lager.Daten.Filamente)
+            {
+                var z = Zeile(f);
+                Ampel neu;
+                stufen.TryGetValue(f.Id, out neu);
+                if (z.Stufe == neu) continue;
+                z.Stufe = neu;
+                z.Aktualisieren();
+            }
         }
 
         // ---------- Reiter Bestand ----------
@@ -562,10 +575,17 @@ namespace Filamentbestand
             var farbwahl = filterFarbe.SelectedItem as FarbEintrag;
             string farbe = farbwahl == null ? null : farbwahl.Hex;
             var worte = suche.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var f in alle) Zeile(f).Gruppen = string.Join(", ", lager.GruppenVon(f).Select(g => g.Name));
+            foreach (var f in alle)
+            {
+                var z = Zeile(f);
+                var original = lager.Finde(f.AlternativeFuerId);
+                z.Gruppen = string.Join(", ", lager.GruppenVon(f).Select(g => g.Name));
+                z.Original = original == null ? "" : Text.MitFarbe(original);
+                z.Ersatz = string.Join(", ", lager.AlternativenZu(f).Select(Text.MitFarbe));
+            }
             var inGruppe = InGruppe(alle, GewaehlteGruppe(filterGruppe));
             var sicht = inGruppe.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m)) && (farbe == null || FarbSchluessel(f.Farbe) == farbe)
-                    && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe) + " " + Zeile(f).Gruppen).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
+                    && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe) + " " + Zeile(f).Gruppen + " " + Zeile(f).Original).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
                 .Select(Zeile).ToList();
             Uebernimm(liste, sicht);
 
@@ -633,6 +653,7 @@ namespace Filamentbestand
                 if (!Frage("Dieses Filament gibt es schon", Sprache.T("{0} in {1} ist bereits angelegt. Sollen {2} zum vorhandenen Bestand dazukommen? Die Soll-Menge bleibt bei {3}.",
                     gleich.Name, Farben.Name(gleich.Farbe), Text.Spulen(f.Ist), gleich.Soll), "Dazuzählen", false)) return;
                 gleich.Ist = Math.Min(999, gleich.Ist + f.Ist);
+                if (f.AlternativeFuerId != null && f.AlternativeFuerId != gleich.Id) gleich.AlternativeFuerId = f.AlternativeFuerId;
             }
             else lager.Daten.Filamente.Add(f);
             var ziel = gleich ?? f;
@@ -661,6 +682,7 @@ namespace Filamentbestand
                 z.F.Farbe = n.Farbe;
                 z.F.Ist = n.Ist;
                 z.F.Soll = n.Soll;
+                z.F.AlternativeFuerId = n.AlternativeFuerId;
                 lager.SetzeGruppen(z.F, d.Gruppen);
             }
             else if ((b.Tag as string) == "loeschen")
@@ -801,17 +823,20 @@ namespace Filamentbestand
         class HinweisZeile
         {
             public string Name, Material, Farbe, Titel, Zahlen, Ende;
+            /// <summary>Nur bei offenen Hinweisen gesetzt.</summary>
+            public Ampel Stufe;
             public DateTime Seit;
             public DateTime? Bis;
         }
 
-        static HinweisZeile AlsZeile(SollHinweis h)
+        static HinweisZeile AlsZeile(SollHinweis h, HashSet<string> gedeckt)
         {
-            bool offen = h.Bis == null;
+            bool offen = h.Bis == null, gruen = offen && gedeckt.Contains(h.FilamentId);
             return new HinweisZeile
             {
                 Name = h.Name, Material = h.Material, Farbe = h.Farbe, Seit = h.Seit, Bis = h.Bis,
-                Titel = offen ? Text.Anzahl(h.Fehlend, "{0} Spule fehlt", "{0} Spulen fehlen") : Text.Anzahl(h.Fehlend, "{0} Spule fehlte", "{0} Spulen fehlten"),
+                Stufe = !offen ? Ampel.Keine : gruen ? Ampel.Gruen : Ampel.Rot,
+                Titel = gruen ? Sprache.T("Gedeckt") : offen ? Text.Anzahl(h.Fehlend, "{0} Spule fehlt", "{0} Spulen fehlen") : Text.Anzahl(h.Fehlend, "{0} Spule fehlte", "{0} Spulen fehlten"),
                 Zahlen = Sprache.T("Ist {0} · Soll {1}", h.Ist, h.Soll),
                 Ende = Sprache.T(h.Ende == HinweisEnde.FilamentGeloescht ? "Filament gelöscht" : h.Ende == HinweisEnde.SollGesenkt ? "Soll gesenkt" : "Wieder aufgefüllt")
             };
@@ -822,6 +847,7 @@ namespace Filamentbestand
             return new HinweisZeile
             {
                 Name = h.Name, Material = h.Material, Farbe = h.Farbe, Seit = h.Seit, Bis = h.Bis,
+                Stufe = h.Bis == null ? Ampel.Gelb : Ampel.Keine,
                 Titel = Text.Reicht(h.Tage, h.RestG, h.Bis != null),
                 Zahlen = Text.Verbrauch(h.RestG, h.ProTagG),
                 Ende = Sprache.T(h.Ende == LeerlaufEnde.FilamentGeloescht ? "Filament gelöscht" : h.Ende == LeerlaufEnde.Aufgebraucht ? "Aufgebraucht"
@@ -832,8 +858,9 @@ namespace Filamentbestand
         void ZeigeHinweise()
         {
             const int hoechstens = 100;
-            var alle = lager.Daten.Hinweise.Select(AlsZeile).Concat(lager.Daten.Leerlauf.Select(AlsZeile)).ToList();
-            var offen = alle.Where(h => h.Bis == null).OrderByDescending(h => h.Seit).ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var gedeckt = new HashSet<string>(Warnungen().Where(x => x.Stufe == Ampel.Gruen).Select(x => x.F.Id));
+            var alle = lager.Daten.Hinweise.Select(h => AlsZeile(h, gedeckt)).Concat(lager.Daten.Leerlauf.Select(AlsZeile)).ToList();
+            var offen = alle.Where(h => h.Bis == null).OrderByDescending(h => h.Stufe).ThenByDescending(h => h.Seit).ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var alt = alle.Where(h => h.Bis != null).OrderByDescending(h => h.Bis).ToList();
             int soll = lager.Daten.Hinweise.Count(h => h.Bis == null), leer = offen.Count - soll;
             string sollText = Text.Anzahl(soll, "{0} Filament unter Soll", "{0} Filamente unter Soll"), leerText = Text.Anzahl(leer, "{0} Filament bald leer", "{0} Filamente bald leer");
@@ -856,6 +883,13 @@ namespace Filamentbestand
                 zeile.Children.Add(Doppelzeile(offen ? Sprache.T("Offen") : h.Ende,
                     offen ? Sprache.T("seit {0}", Text.Zeitpunkt(h.Seit)) : Sprache.T("{0} bis {1}", Text.Zeitpunkt(h.Seit), Text.Zeitpunkt(h.Bis.Value)), 270));
                 zeile.Children.Add(Doppelzeile(h.Titel, h.Zahlen, 200));
+                if (offen)
+                {
+                    var ampel = Ui.AmpelPunkt(h.Stufe);
+                    ampel.Margin = new Thickness(0, 0, 10, 17); // auf Höhe der oberen Textzeile
+                    DockPanel.SetDock(ampel, Dock.Right);
+                    zeile.Children.Add(ampel);
+                }
                 zeile.Children.Add(Doppelzeile(h.Name, h.Material + " · " + Farben.Name(h.Farbe), 0));
                 feld.Children.Add(new Border { BorderBrush = Ui.Pinsel("Rand"), BorderThickness = new Thickness(0, 1, 0, 0), Child = zeile });
             }

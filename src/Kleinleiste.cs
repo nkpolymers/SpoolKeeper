@@ -113,6 +113,7 @@ namespace Filamentbestand
         readonly Dictionary<LeistenKarte, Button> knoepfe = new Dictionary<LeistenKarte, Button>();
         readonly Grid glocke;
         readonly TextBlock anzahl;
+        readonly Border abzeichen;
         readonly Benachrichtigung blase;
         Dialog karte;
         Point gedrueckt;
@@ -151,9 +152,9 @@ namespace Filamentbestand
             anzahl = new TextBlock { FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Ui.Pinsel("LeisteAktivSchrift"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             glocke = new Grid { Visibility = Visibility.Collapsed };
             glocke.Children.Add(KartenKnopf("glocke", "Meldungen", LeistenKarte.Meldungen));
-            glocke.Children.Add(new Border
+            glocke.Children.Add(abzeichen = new Border
             {
-                Background = Ui.Pinsel("Warnung"), CornerRadius = new CornerRadius(8.5), Height = 17, MinWidth = 17, Padding = new Thickness(4, 0, 4, 0),
+                CornerRadius = new CornerRadius(8.5), Height = 17, MinWidth = 17, Padding = new Thickness(4, 0, 4, 0),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, -4, 0),
                 IsHitTestVisible = false, Child = anzahl
             });
@@ -341,8 +342,10 @@ namespace Filamentbestand
 
         // ---------- Meldungen ----------
 
-        public void ZeigeAnzahl(int n, string text)
+        public void ZeigeAnzahl(int n, string text, Ampel stufe)
         {
+            abzeichen.Background = Ui.AmpelPinsel(stufe);
+            anzahl.Foreground = Ui.Pinsel(stufe == Ampel.Rot ? "LeisteSchrift" : "LeisteAktivSchrift");
             glocke.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
             anzahl.Text = n > 99 ? "99+" : n.ToString();
             knoepfe[LeistenKarte.Meldungen].ToolTip = text;
@@ -381,6 +384,7 @@ namespace Filamentbestand
         readonly DispatcherTimer uhr = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         readonly DockPanel meldung;
         readonly TextBlock text, warnTitel, warnText;
+        readonly System.Windows.Shapes.Ellipse punkt;
         readonly Button zurueck, warnung;
         string vorgang;
 
@@ -412,7 +416,7 @@ namespace Filamentbestand
 
             warnTitel = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             warnText = Ui.Block("", "Leise");
-            var punkt = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = Ui.Pinsel("Warnung"), Margin = new Thickness(0, 6, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+            punkt = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 6, 10, 0), VerticalAlignment = VerticalAlignment.Top };
             var pfeil = new Symbol { Art = "rechts", Width = 16, Height = 16, Foreground = Ui.Pinsel("SchriftLeise"), Margin = new Thickness(8, 0, 0, 0) };
             DockPanel.SetDock(pfeil, Dock.Right);
             warnung = new Button
@@ -453,6 +457,7 @@ namespace Filamentbestand
         public void SetzeWarnung(List<Warnung> liste)
         {
             var f = liste[0].F;
+            punkt.Fill = Ui.AmpelPinsel(liste.Max(x => x.Stufe));
             var namen = liste.Select(x => x.F).Distinct().Select(x => x.Name).ToList();
             var leer = liste.Select(x => x.Leerlauf).FirstOrDefault(x => x != null);
             if (namen.Count == 1)
@@ -460,6 +465,7 @@ namespace Filamentbestand
                 // Beide Hinweise zum selben Filament passen in eine Meldung.
                 warnTitel.Text = f.Name;
                 warnText.Text = Farben.Name(f.Farbe) + (liste.Any(x => x.Leerlauf == null) ? " · " + Sprache.T("Ist {0} · Soll {1}", f.Ist, f.Soll) : "")
+                    + (liste.Any(x => x.Stufe == Ampel.Gruen) ? " · " + Sprache.T("Gedeckt") : "")
                     + (leer == null ? "" : " · " + Text.Reicht(leer.GanzeTage, leer.RestG, false));
             }
             else
@@ -522,7 +528,7 @@ namespace Filamentbestand
 
             // Neues Filament
             var formular = new FilamentFormular();
-            formular.Vorschlaege(lager.Daten);
+            formular.Vorschlaege(lager);
 
             var ok = FuegeKnopf("Hinzufügen", "Knopf", null);
             ok.IsDefault = true;
@@ -562,7 +568,7 @@ namespace Filamentbestand
     public class MeldungsKarte : Dialog
     {
         public MeldungsKarte(Window besitzer, List<Warnung> liste)
-            : base(besitzer, liste.All(x => x.Leerlauf == null) ? "Unter Soll" : liste.All(x => x.Leerlauf != null) ? "Bald leer" : "Hinweise", null, 380)
+            : base(besitzer, liste.All(x => x.Stufe == Ampel.Gruen) ? "Mit Alternativen gedeckt" : liste.All(x => x.Leerlauf == null) ? "Unter Soll" : liste.All(x => x.Leerlauf != null) ? "Bald leer" : "Hinweise", null, 380)
         {
             WarnDialog.Fuelle(Inhalt, liste);
             Knoepfe.Visibility = Visibility.Collapsed;

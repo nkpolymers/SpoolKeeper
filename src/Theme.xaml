@@ -20,6 +20,8 @@
   <SolidColorBrush x:Key="Fehler" Color="{Binding [Fehler], Source={x:Static f:Thema.Aktuell}}"/>
   <SolidColorBrush x:Key="FehlerHell" Color="{Binding [FehlerHell], Source={x:Static f:Thema.Aktuell}}"/>
   <SolidColorBrush x:Key="Warnung" Color="{Binding [Warnung], Source={x:Static f:Thema.Aktuell}}"/>
+  <SolidColorBrush x:Key="AmpelRot" Color="{Binding [AmpelRot], Source={x:Static f:Thema.Aktuell}}"/>
+  <SolidColorBrush x:Key="AmpelGruen" Color="{Binding [AmpelGruen], Source={x:Static f:Thema.Aktuell}}"/>
   <SolidColorBrush x:Key="Ring" Color="{Binding [Ring], Source={x:Static f:Thema.Aktuell}}"/>
   <SolidColorBrush x:Key="Markierung" Color="{Binding [Markierung], Source={x:Static f:Thema.Aktuell}}"/>
   <SolidColorBrush x:Key="UmschalterGrund" Color="{Binding [UmschalterGrund], Source={x:Static f:Thema.Aktuell}}"/>

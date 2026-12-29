@@ -218,6 +218,47 @@ static class LogikTests
         gl.Leeren();
         Pruefe("Zurücksetzen löscht Gruppen", 0, gl.Daten.Gruppen.Count);
 
+        // Alternativen: Verweis, Hinweise, Speichern und Löschen
+        var al = new Lager(new Datenbestand());
+        var a1 = Fil("A1", 0, 1);
+        var a2 = Fil("A2", 2, 1);
+        var a3 = Fil("A3", 0, 0);
+        al.Daten.Filamente.AddRange(new[] { a1, a2, a3 });
+        Pruefe("ohne Alternative", 0, al.AlternativenZu(a1).Count);
+        a2.AlternativeFuerId = a1.Id;
+        a3.AlternativeFuerId = a1.Id;
+        Pruefe("zwei Alternativen", 2, al.AlternativenZu(a1).Count);
+        Pruefe("Verweis gilt nur in eine Richtung", 0, al.AlternativenZu(a2).Count);
+        var aw = al.Warnungen(new DateTime(2026, 6, 1));
+        Pruefe("Hinweis bleibt trotz Alternative", 1, aw.Count);
+        Pruefe("Hinweis nennt nur Alternativen im Bestand", a2.Id, string.Join(",", aw[0].Alternativen.Select(x => x.Id)));
+        // Ampel: rot unter Soll, gelb bald leer, grün mit Alternativen gedeckt
+        Func<string> ampel = () => string.Join(",", al.Warnungen(new DateTime(2026, 6, 1)).Select(x => x.F.Bezeichnung + ":" + x.Stufe));
+        Pruefe("Ampel: Alternative deckt genau", "A1:Gruen", ampel());
+        var gruen = al.Warnungen(new DateTime(2026, 6, 1))[0].Schluessel;
+        a1.Soll = 2;
+        Pruefe("Ampel: Summe zählt", "A1:Gruen", ampel());
+        a1.Soll = 3;
+        Pruefe("Ampel: Alternative reicht nicht", "A1:Rot", ampel());
+        var rot = al.Warnungen(new DateTime(2026, 6, 1))[0];
+        Pruefe("Ampel: Grün zu Rot wird neu gemeldet, Rot zu Grün nicht", "True/True", (rot.Schluessel != gruen) + "/" + rot.Bekannt.Contains(gruen));
+        a1.Ist = 1;
+        Pruefe("Ampel: eigener Bestand zählt mit", "A1:Gruen", ampel());
+        a1.Ist = 0;
+        a1.Soll = 1;
+        a2.Soll = 3;
+        Pruefe("Ampel: Rot vor Grün", "A2:Rot,A1:Gruen", ampel());
+        a2.Soll = 1;
+        Pruefe("Ampel: Prognose ist gelb", Ampel.Gelb, new Warnung { F = a1, Leerlauf = new Prognose { RestG = 100, ProTagG = 50 } }.Stufe);
+        var asp = new Speicher(Path.Combine(args[0], "alternativtest-" + Guid.NewGuid().ToString("N")));
+        asp.Speichern(al.Daten);
+        var aneu = new Lager(asp.Laden());
+        Pruefe("Alternativen geladen", 2, aneu.AlternativenZu(aneu.Finde(a1.Id)).Count);
+        Pruefe("ohne Verweis steht nichts in der Datei", 2, File.ReadAllText(asp.Datei).Split(new[] { "<AlternativeFuerId" }, StringSplitOptions.None).Length - 1);
+        Directory.Delete(asp.Ordner, true);
+        al.Loesche(a1);
+        Pruefe("Löschen entfernt den Verweis", true, a2.AlternativeFuerId == null && a3.AlternativeFuerId == null);
+
         // Kalenderwochen an Jahresgrenzen
         int jahr;
         Pruefe("KW 1.1.2027", 53, Statistik.Kalenderwoche(new DateTime(2027, 1, 1), out jahr));

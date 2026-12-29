@@ -33,6 +33,8 @@ namespace Filamentbestand
             "Fehler C81E1E F87171",
             "FehlerHell A81818 EF5F5F",
             "Warnung EAB308 EAB308",
+            "AmpelRot DC2626 DC2626",
+            "AmpelGruen 16A34A 22C55E",
             "Ring 8A8A8A 737373",
             "Markierung 737373 8A8A8A",
             "UmschalterGrund EBEBEB 262626",
