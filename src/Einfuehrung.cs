@@ -38,23 +38,27 @@ namespace Filamentbestand
                 "plus", "Filament anlegen", "Rechts wählst du Hersteller, Material und Farbe. Neue Spulen eines vorhandenen Filaments trägst du genauso ein.",
                 "haken", "Ist und Soll", "Ist sind die Spulen, die du hast. Soll ist die Menge, die du immer dahaben möchtest.",
                 "minus", "Spule leer", "Ist eine Spule aufgebraucht, melde sie rechts als leer. So stimmen Bestand und Statistik.");
+            Neu("Ordnung im Bestand", "So behältst du auch bei vielen Filamenten den Überblick.", BildOrdnung,
+                "ordner", "Eigene Gruppen", "Über den Knopf „Gruppen“ sortierst du Filamente, wie du möchtest, z. B. nach Regal oder Auftrag.",
+                "suche", "Suchen und filtern", "Filtere nach Hersteller, Material und Farbe. Sobald du Gruppen hast, geht es auch danach.",
+                "tausch", "Alternativen", "Kann ein Filament ein anderes ersetzen? Dann setze beim Anlegen oder Bearbeiten den Haken „Alternative für“.");
             Neu("Fertige Produkte", "Hier hinterlegst du, welche Filamente in deinen Modellen stecken.", BildProdukt,
                 "wuerfel", "Modell anlegen", "Mit Name, Bild und bis zu zwölf Filamenten, jeweils mit Bauteil und Gramm.",
                 "drucker", "Druck buchen", "Gib an, wie oft du das Modell gedruckt hast. Der Verbrauch geht dann in die Statistik.",
                 "spule", "Spulen zählen getrennt", "Die Spulenzahl ändert sich erst, wenn du eine Spule als leer meldest. Doppelt gezählt wird dabei nichts.");
             Neu("Statistik", "Hier siehst du, wie viel Filament du verbrauchst.", BildStatistik,
                 "suche", "Zeitraum wählen", "Zeigt den Verbrauch nach Woche, Monat oder Jahr. Ein Klick auf eine Säule zeigt mehr dazu.",
-                "spule", "Aufteilung ansehen", "Du siehst, welche Materialien und Filamente am meisten verbraucht wurden.",
+                "spule", "Aufteilung ansehen", "Du siehst, was am meisten verbraucht wurde, auch nur für ein Material oder eine Gruppe. Darunter stehen die Top 5 der letzten 30 Tage.",
                 "zurueck", "Rückgängig machen", "Vertippt? Unter „Letzte Buchungen“ nimmst du die jeweils neueste Buchung zurück.");
-            Neu("Hinweise", "SpoolKeeper meldet sich, wenn ein Filament knapp wird.", BildHinweise,
-                "warnung", "Unter Soll", "Rot: Es sind weniger Spulen da, als du haben möchtest. Grün: Zusammen mit den Alternativen reicht es.",
-                "glocke", "Bald leer", "Gelb: Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.",
-                "haken", "Abgelaufene Hinweise", "Was sich erledigt hat, bleibt im Reiter „Hinweise“ nachlesbar.");
+            Neu("Hinweise", "Aktuelle und erledigte Hinweise findest du im Reiter „Hinweise“.", BildHinweise,
+                "Rot", "Unter Soll", "Es sind weniger Spulen da, als du haben möchtest.",
+                "Gelb", "Bald leer", "Bei deinem aktuellen Verbrauch ist das Filament in wenigen Tagen aufgebraucht.",
+                "Gruen", "Mit Alternativen gedeckt", "Es sind weniger Spulen da als gewünscht, aber zusammen mit den Alternativen reicht es.");
             Neu("Verbrauchsprognosen", "SpoolKeeper schätzt, wie lange ein Filament noch reicht.", BildPrognose,
                 "spule", "So wird gerechnet", "Der Rest wird durch deinen Verbrauch pro Tag geteilt. Voreingestellt zählen dafür die letzten 30 Tage.",
                 "drucker", "Regelmäßig buchen", "Die Schätzung entsteht aus gebuchten Drucken und leeren Spulen. Je vollständiger du buchst, desto genauer wird sie.",
                 "regler", "Grenzen anpassen", "Voreingestellt warnt SpoolKeeper bei weniger als 7 Tagen. Diese Grenze und den Zeitraum änderst du in den Einstellungen.");
-            Neu("Small Mode", "Eine kleine Leiste, mit der du nebenbei schnell buchst.", BildKlein,
+            Neu("Small Mode", "Schnell buchen und Hinweise sehen, während du etwas anderes machst.", BildKlein,
                 "klein", "Ein- und ausklappen", "Der Knopf „Small Mode“ oben rechts klappt das Fenster ein. Die Spule oben in der Leiste öffnet es wieder.",
                 "runter", "Symbol neben der Uhr", "Im Small Mode findest du SpoolKeeper dort statt in der Taskleiste.",
                 "regler", "Einstellungen", "Dort findest du Dark Mode, Start mit Windows und auch diese Einführung wieder.");
@@ -77,7 +81,7 @@ namespace Filamentbestand
             Zeige(0);
         }
 
-        /// <param name="punkte">Je Punkt Symbol, Überschrift und Text.</param>
+        /// <param name="punkte">Je Punkt Symbol oder Ampelfarbe, Überschrift und Text.</param>
         void Neu(string titel, string text, Func<UIElement> bild, params string[] punkte)
         {
             seiten.Add(new Seite { Titel = titel, Text = text, Inhalt = () => Erklaerung(bild(), punkte) });
@@ -117,7 +121,7 @@ namespace Filamentbestand
                 wahl.Checked += (s, e) => setze(wert);
                 feld.Children.Add(wahl);
             }
-            var text = Ui.Block("Danach folgen sechs kurze Seiten zu den wichtigsten Funktionen. Du kannst sie jederzeit überspringen.", "Leise");
+            var text = Ui.Block("Danach folgen sieben kurze Seiten zu den wichtigsten Funktionen. Du kannst sie jederzeit überspringen.", "Leise");
             text.Margin = new Thickness(0, 16, 0, 0);
             return new StackPanel { Children = { Bildflaeche(zeichen), feld, text } };
         }
@@ -127,10 +131,12 @@ namespace Filamentbestand
             var alles = new StackPanel { Children = { Bildflaeche(bild) } };
             for (int i = 0; i < punkte.Length; i += 3)
             {
+                Ampel stufe;
+                bool ampel = Enum.TryParse(punkte[i], out stufe);
                 var kachel = new Border
                 {
                     Width = 34, Height = 34, CornerRadius = new CornerRadius(10), Background = Ui.Pinsel("Gedaempft"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 12, 0),
-                    Child = new Symbol { Art = punkte[i], Width = 17, Height = 17 }
+                    Child = ampel ? new Ellipse { Width = 13, Height = 13, Fill = Ui.AmpelPinsel(stufe) } : (UIElement)new Symbol { Art = punkte[i], Width = 17, Height = 17 }
                 };
                 var titel = Ui.Block(punkte[i + 1], null);
                 titel.FontSize = 14;
@@ -202,6 +208,44 @@ namespace Filamentbestand
             return Karte(zeile);
         }
 
+        static Border Pille(params UIElement[] inhalt)
+        {
+            var reihe = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var e in inhalt) reihe.Children.Add(e);
+            reihe.Children.Add(new Symbol { Art = "runter", Width = 14, Height = 14, Foreground = Ui.Pinsel("SchriftLeise"), Margin = new Thickness(8, 0, 0, 0) });
+            return new Border
+            {
+                CornerRadius = new CornerRadius(15), Height = 30, Padding = new Thickness(12, 0, 10, 0), Margin = new Thickness(0, 0, 8, 0),
+                Background = Ui.Pinsel("Karte"), BorderBrush = Ui.Pinsel("Rand"), BorderThickness = new Thickness(1), Child = reihe
+            };
+        }
+
+        static UIElement BildOrdnung()
+        {
+            var original = Beispiel("Bambu Lab", "PLA Matte", "#F97316", 1, 2);
+            var f = Beispiel("Sunlu", "PLA Meta", "#F97316", 2, 1);
+            string gruppe = Sprache.T("Regal 1");
+            var farbe = Ui.Punkt(f.Farbe, 13);
+            farbe.Margin = new Thickness(0, 0, 7, 0);
+            var filter = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10),
+                Children = { Pille(Ui.Block("Alle Materialien", null)), Pille(farbe, Ui.Block(Farben.Name(f.Farbe), null)), Pille(Ui.Block(gruppe, null)) }
+            };
+            var punkt = Ui.Punkt(f.Farbe, 30);
+            punkt.Margin = new Thickness(0, 0, 12, 0);
+            var texte = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    Fett(f.Name, 14), Ui.Block(f.Material + " · " + Farben.Name(f.Farbe) + " · " + gruppe, "Leise"),
+                    Ui.Block(Sprache.T("Alternative für {0}", Text.MitFarbe(original)), "Leise")
+                }
+            };
+            return new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { filter, Karte(new DockPanel { Children = { punkt, texte } }) } };
+        }
+
         static UIElement BildProdukt()
         {
             var knopf = new Border
@@ -243,13 +287,14 @@ namespace Filamentbestand
             WarnDialog.Fuelle(liste, new List<Warnung>
             {
                 new Warnung { F = Beispiel("Bambu Lab", "PLA Matte", "#F97316", 1, 2) },
-                new Warnung { F = Beispiel("Prusament", "PLA", "#2563EB", 1, 1), Leerlauf = new Prognose { RestG = 480, ProTagG = 80 } }
+                new Warnung { F = Beispiel("Prusament", "PLA", "#2563EB", 1, 1), Leerlauf = new Prognose { RestG = 480, ProTagG = 80 } },
+                new Warnung { F = Beispiel("eSUN", "PLA+", "#22A045", 1, 2), Alternativen = { Beispiel("Sunlu", "PLA", "#22A045", 2, 1) } }
             });
             // Die Karte hat schon einen Rand, oben und unten wären die Trennlinien doppelt.
-            ((Border)liste.Children[0]).BorderThickness = new Thickness(0);
-            ((Border)liste.Children[1]).BorderThickness = new Thickness(0, 1, 0, 0);
+            for (int i = 0; i < liste.Children.Count; i++) ((Border)liste.Children[i]).BorderThickness = new Thickness(0, i == 0 ? 0 : 1, 0, 0);
             var karte = Karte(liste);
-            karte.Padding = new Thickness(16, 2, 16, 2);
+            karte.Padding = new Thickness(16, 0, 16, 0);
+            karte.LayoutTransform = new ScaleTransform(0.77, 0.77); // drei Zeilen passen sonst nicht in die Bildfläche
             return karte;
         }
 
@@ -281,7 +326,14 @@ namespace Filamentbestand
             {
                 var knopf = new Button { Style = Ui.Stil("LeistenKnopf"), Content = new Symbol { Art = art, Width = 18, Height = 18 }, Margin = new Thickness(0, leiste.Children.Count == 0 ? 0 : 8, 0, 0) };
                 if (art == "spule") knopf.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
-                leiste.Children.Add(knopf);
+                if (art != "glocke") { leiste.Children.Add(knopf); continue; }
+                var zahl = new Border
+                {
+                    Background = Ui.AmpelPinsel(Ampel.Rot), CornerRadius = new CornerRadius(8.5), Height = 17, MinWidth = 17,
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, -4, 0),
+                    Child = new TextBlock { Text = "2", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Ui.Pinsel("LeisteSchrift"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                };
+                leiste.Children.Add(new Grid { Children = { knopf, zahl } });
             }
             return leiste;
         }
