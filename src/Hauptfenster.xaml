@@ -61,20 +61,20 @@
                 </ComboBox>
                 <ComboBox x:Name="FilterGruppe" Margin="0,0,10,0" Visibility="Collapsed" AutomationProperties.Name="{f:T 'Nach Gruppe filtern'}"/>
               </UniformGrid>
-              <Grid x:Name="Tabellenkopf" Margin="0,0,0,6">
+              <Grid x:Name="Tabellenkopf" Margin="0,-6,0,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/>
                   <ColumnDefinition Width="118"/><ColumnDefinition Width="118"/><ColumnDefinition Width="100"/><ColumnDefinition Width="68"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{f:T 'Filament'}" Style="{StaticResource Spalte}" Grid.ColumnSpan="2"/>
-                <TextBlock Text="{f:T 'Spule'}" Style="{StaticResource Spalte}" Grid.Column="2"/>
-                <TextBlock Text="{f:T 'Ist (Spulen)'}" Style="{StaticResource Spalte}" Grid.Column="3" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock Text="{f:T 'Soll (Spulen)'}" Style="{StaticResource Spalte}" Grid.Column="4" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock Text="{f:T 'Status'}" Style="{StaticResource Spalte}" Grid.Column="5"/>
+                <Button x:Name="KopfFilament" Content="{f:T 'Filament'}" Style="{StaticResource SortierKnopf}" Grid.ColumnSpan="2" ToolTip="{f:T 'Nach dieser Spalte sortieren'}"/>
+                <Button x:Name="KopfSpule" Content="{f:T 'Spule'}" Style="{StaticResource SortierKnopf}" Grid.Column="2" ToolTip="{f:T 'Nach dieser Spalte sortieren'}"/>
+                <Button x:Name="KopfIst" Content="{f:T 'Ist (Spulen)'}" Style="{StaticResource SortierKnopf}" Grid.Column="3" HorizontalAlignment="Center" Margin="0,0,10,0" ToolTip="{f:T 'Nach dieser Spalte sortieren'}"/>
+                <Button x:Name="KopfSoll" Content="{f:T 'Soll (Spulen)'}" Style="{StaticResource SortierKnopf}" Grid.Column="4" HorizontalAlignment="Center" Margin="0,0,10,0" ToolTip="{f:T 'Nach dieser Spalte sortieren'}"/>
+                <Button x:Name="KopfStatus" Content="{f:T 'Status'}" Style="{StaticResource SortierKnopf}" Grid.Column="5" ToolTip="{f:T 'Nach dieser Spalte sortieren'}"/>
               </Grid>
             </StackPanel>
             <Grid>
-              <ScrollViewer>
+              <ScrollViewer x:Name="ListeRollen">
                 <ItemsControl x:Name="Liste" Margin="0,0,10,0" Focusable="False">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>

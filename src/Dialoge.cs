@@ -60,6 +60,7 @@ namespace Filamentbestand
         {
             var d = lager.Daten;
             daten = d;
+            farbe.Lager = lager;
             Fuelle(hersteller, Katalog.Hersteller(d));
             Fuelle(material, Katalog.Materialien(d));
             Fuelle(gewicht, Katalog.Gewichte(d));
@@ -339,7 +340,7 @@ namespace Filamentbestand
             Zeile("Über SpoolKeeper", "Version, Kontakt und Quellcode auf GitHub.", ueber);
             var weg = Ui.Knopf("Zurücksetzen", "KnopfRot", (s, e) => { if (zuruecksetzen(this)) Close(); });
             weg.VerticalAlignment = VerticalAlignment.Center;
-            Zeile("Alle Daten löschen", "Leert Bestand, Gruppen, Produkte, Statistik und Hinweise.", weg);
+            Zeile("Alle Daten löschen", "Leert Bestand, Gruppen, eigene Farben, Produkte, Statistik und Hinweise.", weg);
             FuegeKnopf("Fertig", "Knopf", Close).IsDefault = true;
         }
 

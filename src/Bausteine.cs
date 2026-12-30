@@ -208,6 +208,7 @@ namespace Filamentbestand
             { "plus", "M5 12h14 M12 5v14" },
             { "minus", "M5 12h14" },
             { "runter", "M6 9l6 6 6-6" },
+            { "hoch", "M6 15l6-6 6 6" },
             { "links", "M15 18l-6-6 6-6" },
             { "rechts", "M9 18l6-6-6-6" },
             { "haken", "M20 6L9 17l-5-5" },
@@ -328,7 +329,7 @@ namespace Filamentbestand
         }
     }
 
-    /// <summary>Farbauswahl: Palette mit benannten Farben, freies Farbfeld und Hex-Eingabe.</summary>
+    /// <summary>Farbauswahl: feste Palette, eigene Farben, freies Farbfeld und Hex-Eingabe.</summary>
     public class FarbWahl : UserControl
     {
         string farbe;
@@ -336,9 +337,16 @@ namespace Filamentbestand
         readonly Popup popup;
         readonly Ellipse punkt;
         readonly TextBlock name;
-        readonly TextBox hex;
+        readonly TextBox hex, neuerName;
+        readonly TextBlock fehler;
         readonly List<Button> felder = new List<Button>();
+        readonly StackPanel eigene;
+        readonly UniformGrid eigenesRaster = new UniformGrid { Columns = 8, Width = 256, HorizontalAlignment = HorizontalAlignment.Left };
+        Lager lager;
         bool intern;
+
+        /// <summary>Hier liegen die eigenen Farben; neu setzen, wenn sie sich geändert haben könnten.</summary>
+        public Lager Lager { set { lager = value; ZeigeEigene(); } }
 
         public string Farbe
         {
@@ -349,7 +357,8 @@ namespace Filamentbestand
                 punkt.Fill = Ui.FarbPinsel(farbe);
                 name.Text = farbe == null ? Sprache.T("Farbe wählen") : Farben.Name(farbe);
                 name.Foreground = Ui.Pinsel(farbe == null ? "SchriftLeise" : "Schrift");
-                foreach (var f in felder) ((UIElement)f.Content).Visibility = (string)f.Tag == farbe ? Visibility.Visible : Visibility.Hidden;
+                foreach (var f in felder.Concat(eigenesRaster.Children.Cast<Button>())) ((UIElement)f.Content).Visibility = (string)f.Tag == farbe ? Visibility.Visible : Visibility.Hidden;
+                fehler.Text = "";
                 if (!hex.IsKeyboardFocused) { intern = true; hex.Text = farbe ?? ""; intern = false; }
             }
         }
@@ -376,18 +385,9 @@ namespace Filamentbestand
             var raster = new UniformGrid { Columns = 8 };
             foreach (var f in Farben.Palette)
             {
-                var c = (Color)ColorConverter.ConvertFromString(f.Hex);
-                bool hell = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 150;
-                string wert = f.Hex;
-                var b = new Button
-                {
-                    Style = Ui.Stil("KnopfSymbol"), Width = 28, Height = 28, Margin = new Thickness(2), Tag = wert,
-                    Background = Ui.FarbPinsel(wert), BorderBrush = Ui.Pinsel("PunktRand"),
-                    Content = new Symbol { Art = "haken", Width = 14, Height = 14, Foreground = hell ? Brushes.Black : Brushes.White }
-                };
+                var b = Feld(f.Hex);
                 Ui.Uebersetze(b, ToolTipProperty, f.Name);
                 Ui.Nenne(b, f.Name);
-                b.Click += (s, e) => { Farbe = wert; popup.IsOpen = false; knopf.Focus(); };
                 felder.Add(b);
                 raster.Children.Add(b);
             }
@@ -400,21 +400,55 @@ namespace Filamentbestand
                 string n = Farben.Normal(hex.Text);
                 if (!intern && n != null) Farbe = n;
             };
-            hex.KeyDown += (s, e) => { if (e.Key == Key.Enter) { popup.IsOpen = false; knopf.Focus(); e.Handled = true; } };
+            hex.KeyDown += (s, e) => { if (e.Key == Key.Enter) { Schliesse(); e.Handled = true; } };
 
             var stapel = new StackPanel { Width = 256 };
             stapel.Children.Add(raster);
-            var titel = Ui.Block("Eigene Farbe", "Feldname");
+
+            var stift = Ui.SymbolKnopf("stift", "Eigene Farben bearbeiten", (s, e) => Verwalte());
+            stift.Width = stift.Height = 28;
+            DockPanel.SetDock(stift, Dock.Right);
+            var eigenerTitel = Ui.Block("Eigene Farben", "Feldname");
+            eigenerTitel.Margin = new Thickness(2, 0, 0, 0);
+            eigenerTitel.VerticalAlignment = VerticalAlignment.Center;
+            eigene = new StackPanel
+            {
+                Margin = new Thickness(0, 8, 0, 0),
+                Children =
+                {
+                    new DockPanel { Margin = new Thickness(0, 0, 2, 2), Children = { stift, eigenerTitel } },
+                    new ScrollViewer { Content = eigenesRaster, MaxHeight = 96, Margin = new Thickness(0, 0, -9, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+                }
+            };
+            stapel.Children.Add(eigene);
+            var titel = Ui.Block("Andere Farbe", "Feldname");
             titel.Margin = new Thickness(2, 10, 0, 6);
             stapel.Children.Add(titel);
             stapel.Children.Add(FreiesFeld());
             var zeile = new DockPanel { Margin = new Thickness(2, 8, 2, 0) };
-            var fertig = Ui.Knopf("Übernehmen", "Knopf", (s, e) => { popup.IsOpen = false; knopf.Focus(); });
+            var fertig = Ui.Knopf("Übernehmen", "Knopf", (s, e) => Schliesse());
             DockPanel.SetDock(fertig, Dock.Right);
             zeile.Children.Add(fertig);
             hex.HorizontalAlignment = HorizontalAlignment.Left;
             zeile.Children.Add(hex);
             stapel.Children.Add(zeile);
+
+            var neuTitel = Ui.Block("Zur Palette hinzufügen", "Feldname");
+            neuTitel.Margin = new Thickness(2, 12, 0, 6);
+            stapel.Children.Add(neuTitel);
+            neuerName = new TextBox { MaxLength = BenannteFarbe.MaxName };
+            Ui.SetPlatzhalter(neuerName, "Eigener Name");
+            Ui.Nenne(neuerName, "Name der Farbe");
+            neuerName.TextChanged += (s, e) => fehler.Text = "";
+            neuerName.KeyDown += (s, e) => { if (e.Key == Key.Enter) { FuegeHinzu(); e.Handled = true; } };
+            var hinzu = Ui.Knopf("Hinzufügen", "KnopfUmriss", (s, e) => FuegeHinzu());
+            hinzu.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(hinzu, Dock.Right);
+            stapel.Children.Add(new DockPanel { Margin = new Thickness(2, 0, 2, 0), Children = { hinzu, neuerName } });
+            fehler = Ui.Block("", "FehlerText");
+            fehler.Margin = new Thickness(2, 8, 2, 0);
+            fehler.TextWrapping = TextWrapping.Wrap;
+            stapel.Children.Add(fehler);
 
             var karte = new ContentControl { Style = Ui.Stil("KarteStil"), Padding = new Thickness(12), Content = stapel, Margin = new Thickness(10, 6, 10, 14) };
             popup = new Popup
@@ -422,7 +456,7 @@ namespace Filamentbestand
                 PlacementTarget = knopf, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
                 PopupAnimation = PopupAnimation.Fade, HorizontalOffset = -10, Child = karte
             };
-            knopf.Checked += (s, e) => popup.IsOpen = true;
+            knopf.Checked += (s, e) => { neuerName.Text = ""; ZeigeEigene(); popup.IsOpen = true; };
             popup.Closed += (s, e) =>
             {
                 // Klick auf den Knopf selbst soll schließen und nicht sofort wieder öffnen.
@@ -430,13 +464,70 @@ namespace Filamentbestand
                 knopf.IsChecked = false;
                 Dispatcher.BeginInvoke(new Action(() => knopf.IsHitTestVisible = true), System.Windows.Threading.DispatcherPriority.Background);
             };
-            karte.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { popup.IsOpen = false; knopf.Focus(); e.Handled = true; } };
+            karte.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Schliesse(); e.Handled = true; } };
 
             var g = new Grid();
             g.Children.Add(knopf);
             g.Children.Add(popup);
             Content = g;
-            Farbe = null;
+            ZeigeEigene();
+        }
+
+        void Schliesse()
+        {
+            popup.IsOpen = false;
+            knopf.Focus();
+        }
+
+        Button Feld(string wert)
+        {
+            var c = (Color)ColorConverter.ConvertFromString(wert);
+            bool hell = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 150;
+            var b = new Button
+            {
+                Style = Ui.Stil("KnopfSymbol"), Width = 28, Height = 28, Margin = new Thickness(2), Tag = wert,
+                Background = Ui.FarbPinsel(wert), BorderBrush = Ui.Pinsel("PunktRand"),
+                Content = new Symbol { Art = "haken", Width = 14, Height = 14, Foreground = hell ? Brushes.Black : Brushes.White }
+            };
+            b.Click += (s, e) => { Farbe = wert; Schliesse(); };
+            return b;
+        }
+
+        /// <summary>Baut die eigenen Farben neu auf und zeigt danach auch den Namen der gewählten Farbe neu an.</summary>
+        void ZeigeEigene()
+        {
+            eigenesRaster.Children.Clear();
+            if (lager != null)
+                foreach (var f in lager.Daten.EigeneFarben)
+                {
+                    var b = Feld(f.Hex);
+                    b.ToolTip = f.Name; // selbst vergeben, also nicht übersetzen
+                    AutomationProperties.SetName(b, f.Name);
+                    eigenesRaster.Children.Add(b);
+                }
+            eigene.Visibility = eigenesRaster.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            Farbe = farbe;
+        }
+
+        void FuegeHinzu()
+        {
+            string meldung = lager.FarbFehler(neuerName.Text, farbe, null);
+            fehler.Text = meldung;
+            if (meldung != "") { neuerName.Focus(); return; }
+            Schliesse();
+            lager.NeueFarbe(neuerName.Text, farbe);
+            ZeigeEigene();
+        }
+
+        void Verwalte()
+        {
+            Schliesse();
+            var fenster = Window.GetWindow(this);
+            var dialog = new FarbenDialog(fenster, lager);
+            var haupt = fenster as Hauptfenster;
+            if (haupt != null) haupt.MitAbdunklung(dialog.Zeigen);
+            else dialog.Zeigen();
+            ZeigeEigene();
         }
 
         UIElement FreiesFeld()

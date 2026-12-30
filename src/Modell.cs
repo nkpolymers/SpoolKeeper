@@ -239,6 +239,8 @@ namespace Filamentbestand
         [DataMember(Order = 5)] public List<SollHinweis> Hinweise { get; set; }
         [DataMember(Order = 6)] public List<LeerlaufHinweis> Leerlauf { get; set; }
         [DataMember(Order = 7)] public List<Gruppe> Gruppen { get; set; }
+        /// <summary>Selbst benannte Farben, in der Reihenfolge des Anlegens.</summary>
+        [DataMember(Order = 8)] public List<BenannteFarbe> EigeneFarben { get; set; }
 
         public Datenbestand()
         {
@@ -257,6 +259,9 @@ namespace Filamentbestand
             if (Hinweise == null) Hinweise = new List<SollHinweis>();
             if (Leerlauf == null) Leerlauf = new List<LeerlaufHinweis>();
             if (Gruppen == null) Gruppen = new List<Gruppe>();
+            if (EigeneFarben == null) EigeneFarben = new List<BenannteFarbe>();
+            foreach (var f in EigeneFarben) f.Hex = Farben.Normal(f.Hex);
+            EigeneFarben.RemoveAll(f => f.Hex == null || string.IsNullOrWhiteSpace(f.Name));
         }
     }
 
@@ -297,6 +302,9 @@ namespace Filamentbestand
         public const int MaxTage = 365, StandardWarnTage = 7;
     }
 
+    /// <summary>Spalten der Bestandsliste, nach denen sich sortieren lässt.</summary>
+    public enum Spalte { Filament, Spule, Ist, Soll, Status }
+
     /// <summary>Alle Regeln rund um Bestand und Verbrauch, ohne Oberfläche.</summary>
     public class Lager
     {
@@ -307,9 +315,15 @@ namespace Filamentbestand
 
         public int WarnTage = Einstellungen.StandardWarnTage, TempoTage = 30;
 
-        public Lager(Datenbestand daten) { Daten = daten; }
+        public Lager(Datenbestand daten) { Setze(daten); }
 
-        public void Leeren() { Daten = new Datenbestand(); }
+        public void Leeren() { Setze(new Datenbestand()); }
+
+        void Setze(Datenbestand daten)
+        {
+            Daten = daten;
+            Farben.Eigene = daten.EigeneFarben; // Farbnamen werden überall ohne Lager gebraucht
+        }
 
         public Filament Finde(string id)
         {
@@ -441,6 +455,21 @@ namespace Filamentbestand
 
         public List<Filament> Sortiert() { return Sortiere(Daten.Filamente); }
 
+        /// <summary>Sortiert nach einer Spalte; bei gleichen Werten bleibt es bei der Reihenfolge von <see cref="Sortiert"/>.</summary>
+        /// <param name="absteigend">Beim Status heißt das: das Dringendste zuerst.</param>
+        public List<Filament> Sortiert(Spalte spalte, bool absteigend, Func<Filament, Ampel> stufe)
+        {
+            var alle = Sortiert();
+            if (spalte == Spalte.Filament)
+            {
+                if (absteigend) alle.Reverse();
+                return alle;
+            }
+            Func<Filament, double> wert = f => spalte == Spalte.Spule ? f.SpulengewichtG : spalte == Spalte.Ist ? f.Ist : spalte == Spalte.Soll ? f.Soll
+                : (int)stufe(f) * 1000.0 + f.Fehlend; // Mengen gehen nur bis 999
+            return (absteigend ? alle.OrderByDescending(wert) : alle.OrderBy(wert)).ToList();
+        }
+
         static List<Filament> Sortiere(IEnumerable<Filament> filamente)
         {
             return filamente
@@ -481,6 +510,44 @@ namespace Filamentbestand
         {
             return Daten.Gruppen.Any(g => g != ausser && Gleich(g.Name, name));
         }
+
+        /// <summary>Eine eigene Farbe kam dazu, heißt anders oder ist weg.</summary>
+        public event Action FarbenGeaendert;
+
+        /// <summary>Warum sich die Farbe so nicht in die Palette aufnehmen lässt; leer, wenn alles passt.</summary>
+        /// <param name="selbst">Die eigene Farbe, die gerade umbenannt wird.</param>
+        public string FarbFehler(string name, string hex, BenannteFarbe selbst)
+        {
+            hex = Farben.Normal(hex);
+            name = (name ?? "").Trim();
+            if (hex == null) return Sprache.T("Bitte zuerst oben eine Farbe wählen.");
+            var alle = Farben.Palette.Concat(Daten.EigeneFarben).Where(f => f != selbst).ToList();
+            var gleiche = alle.FirstOrDefault(f => f.Hex == hex);
+            if (gleiche != null) return Sprache.T("Diese Farbe gibt es schon als \"{0}\".", gleiche.Anzeige);
+            if (name == "") return Sprache.T("Bitte einen Namen für die Farbe eingeben.");
+            return alle.Any(f => Gleich(f.Anzeige, name)) ? Sprache.T("Eine Farbe mit diesem Namen gibt es schon.") : "";
+        }
+
+        public void NeueFarbe(string name, string hex)
+        {
+            Daten.EigeneFarben.Add(new BenannteFarbe { Name = name.Trim(), Hex = Farben.Normal(hex) });
+            MeldeFarben();
+        }
+
+        public void BenenneFarbe(BenannteFarbe f, string name)
+        {
+            f.Name = name.Trim();
+            MeldeFarben();
+        }
+
+        /// <summary>Filamente behalten den Farbton und heißen wieder nach der ähnlichsten Farbe der Palette.</summary>
+        public void LoescheFarbe(BenannteFarbe f)
+        {
+            Daten.EigeneFarben.Remove(f);
+            MeldeFarben();
+        }
+
+        void MeldeFarben() { if (FarbenGeaendert != null) FarbenGeaendert(); }
 
         public void Loesche(Filament f)
         {
@@ -916,11 +983,18 @@ namespace Filamentbestand
         }
     }
 
+    [DataContract(Namespace = "")]
     public class BenannteFarbe
     {
-        /// <summary>Deutscher Name, zugleich Schlüssel für die Übersetzung.</summary>
-        public string Name { get; set; }
-        public string Hex { get; set; }
+        public const int MaxName = 30;
+
+        /// <summary>Bei der festen Palette der deutsche Name, zugleich Schlüssel für die Übersetzung.</summary>
+        [DataMember(Order = 1)] public string Name { get; set; }
+        [DataMember(Order = 2)] public string Hex { get; set; }
+        /// <summary>Gehört zur festen Palette. Selbst vergebene Namen werden nie übersetzt.</summary>
+        public bool Fest { get; set; }
+
+        public string Anzeige { get { return Fest ? Sprache.T(Name) : Name; } }
     }
 
     public static class Farben
@@ -935,8 +1009,11 @@ namespace Filamentbestand
 
         static BenannteFarbe[] Lies(string s)
         {
-            return s.Split('|').Select(t => t.Split(' ')).Select(t => new BenannteFarbe { Name = t[0], Hex = "#" + t[1] }).ToArray();
+            return s.Split('|').Select(t => t.Split(' ')).Select(t => new BenannteFarbe { Name = t[0], Hex = "#" + t[1], Fest = true }).ToArray();
         }
+
+        /// <summary>Die selbst benannten Farben des geöffneten Bestands.</summary>
+        public static List<BenannteFarbe> Eigene = new List<BenannteFarbe>();
 
         /// <summary>Bringt Eingaben wie "f00" oder "ff0000" in die Form "#FF0000"; sonst null.</summary>
         public static string Normal(string hex)
@@ -946,27 +1023,32 @@ namespace Filamentbestand
             return Regex.IsMatch(hex, "^[0-9A-F]{6}$") ? "#" + hex : null;
         }
 
-        /// <summary>Name der ähnlichsten Palettenfarbe.</summary>
+        /// <summary>Selbst vergebener Name oder der Name der ähnlichsten Palettenfarbe.</summary>
         public static string Name(string hex)
         {
             var p = Naechste(hex);
-            return Sprache.T(p == null ? "Ohne Farbe" : p.Name);
+            return p == null ? Sprache.T("Ohne Farbe") : p.Anzeige;
         }
 
-        /// <summary>Ähnlichste Palettenfarbe; null, wenn keine Farbe angegeben ist.</summary>
+        /// <summary>
+        /// Ähnlichste Palettenfarbe; null, wenn keine Farbe angegeben ist. Eigene Farben zählen nur bei genau
+        /// demselben Farbton, sonst hießen ähnliche Filamente nach dem Anlegen einer Farbe plötzlich anders.
+        /// </summary>
         public static BenannteFarbe Naechste(string hex)
         {
             hex = Normal(hex);
             if (hex == null) return null;
+            var eigene = Eigene.FirstOrDefault(f => f.Hex == hex);
+            if (eigene != null) return eigene;
             double[] ziel = Lab(hex);
             return Palette.OrderBy(p => Abstand(Lab(p.Hex), ziel)).First();
         }
 
-        /// <summary>Die Palettenfarben, die unter den angegebenen vorkommen, in der Reihenfolge der Palette.</summary>
+        /// <summary>Die benannten Farben, die unter den angegebenen vorkommen: erst die feste Palette, dann die eigenen.</summary>
         public static List<BenannteFarbe> Vorhandene(IEnumerable<string> farben)
         {
             var da = new HashSet<BenannteFarbe>(farben.Distinct().Select(Naechste));
-            return Palette.Where(da.Contains).ToList();
+            return Palette.Concat(Eigene).Where(da.Contains).ToList();
         }
 
         static double Abstand(double[] a, double[] b)

@@ -158,6 +158,40 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Spaltenkopf zum Sortieren. Tag: "auf" oder "ab", wenn nach dieser Spalte sortiert ist. Der Pfeil ragt über den Rand, damit der Text an seinem Platz bleibt. -->
+  <Style x:Key="SortierKnopf" TargetType="Button">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FokusRund}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{StaticResource SchriftLeise}"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <StackPanel Orientation="Horizontal" Background="Transparent">
+            <TextBlock Text="{TemplateBinding Content}" Margin="0,6"/>
+            <f:Symbol x:Name="Pfeil" Art="hoch" Width="12" Height="12" Margin="3,1,-15,0" Opacity="0" Foreground="{TemplateBinding Foreground}"/>
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Foreground" Value="{StaticResource Schrift}"/>
+              <Setter TargetName="Pfeil" Property="Opacity" Value="0.4"/>
+            </Trigger>
+            <Trigger Property="Tag" Value="auf">
+              <Setter Property="Foreground" Value="{StaticResource Schrift}"/>
+              <Setter TargetName="Pfeil" Property="Opacity" Value="1"/>
+            </Trigger>
+            <Trigger Property="Tag" Value="ab">
+              <Setter Property="Foreground" Value="{StaticResource Schrift}"/>
+              <Setter TargetName="Pfeil" Property="Opacity" Value="1"/>
+              <Setter TargetName="Pfeil" Property="Art" Value="runter"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="SpaltenKnopf" TargetType="Button">
     <Setter Property="FocusVisualStyle" Value="{StaticResource FokusRund}"/>
     <Setter Property="Cursor" Value="Hand"/>

@@ -61,6 +61,8 @@ namespace Filamentbestand
         int gewaehlt = -1;
         List<Periode> perioden = new List<Periode>();
         bool fuellt;
+        Spalte sortierung = Spalte.Filament;
+        bool absteigend;
 
         public Hauptfenster(Speicher speicher, Datenbestand daten, Einstellungen einstellungen, Autostart autostart)
         {
@@ -68,6 +70,7 @@ namespace Filamentbestand
             this.einstellungen = einstellungen;
             this.autostart = autostart;
             lager = new Lager(daten) { WarnTage = einstellungen.WarnTage, TempoTage = einstellungen.TempoTage };
+            lager.FarbenGeaendert += () => { Speichern(); ZeigeAlles(); };
 
             Title = "SpoolKeeper";
             Width = Math.Min(1320, SystemParameters.WorkArea.Width);
@@ -104,6 +107,11 @@ namespace Filamentbestand
             filterGruppe.SelectionChanged += (s, e) => { if (!fuellt) ZeigeListe(); };
             Ui.Teil<Button>(w, "GruppenKnopf").Click += (s, e) => MitAbdunklung(new GruppenDialog(this, lager, () => { Speichern(); ZeigeAlles(); }).Zeigen);
             liste.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(ListeKlick));
+            foreach (Spalte spalte in Enum.GetValues(typeof(Spalte)))
+            {
+                var diese = spalte;
+                Ui.Teil<Button>(w, "Kopf" + spalte).Click += (s, e) => SortiereNach(diese);
+            }
             leerAuswahl.SelectionChanged += (s, e) => ZeigeLeerInfo();
             Ui.Teil<Button>(w, "LeerKnopf").Click += (s, e) =>
             {
@@ -251,7 +259,7 @@ namespace Filamentbestand
         bool Zuruecksetzen(Window besitzer)
         {
             if (!Dialog.Frage(besitzer, "Wirklich alle Daten löschen?",
-                Sprache.T("{0}, {1} mit Bildern, alle Gruppen, die gesamte Statistik und alle Hinweise werden endgültig gelöscht, auch die Sicherung. Das lässt sich nicht rückgängig machen.\n\nDeine Einstellungen bleiben erhalten.",
+                Sprache.T("{0}, {1} mit Bildern, alle Gruppen und eigenen Farben, die gesamte Statistik und alle Hinweise werden endgültig gelöscht, auch die Sicherung. Das lässt sich nicht rückgängig machen.\n\nDeine Einstellungen bleiben erhalten.",
                     Text.Anzahl(lager.Daten.Filamente.Count, "{0} Filament", "{0} Filamente"), Text.Anzahl(lager.Daten.Produkte.Count, "{0} Produkt", "{0} Produkte")), "Ja, alles löschen", true)) return false;
             List<string> uebrig;
             try { uebrig = speicher.Zuruecksetzen(); }
@@ -333,7 +341,7 @@ namespace Filamentbestand
 
         // ---------- Gemeinsames ----------
 
-        bool MitAbdunklung(Func<bool> dialog)
+        public bool MitAbdunklung(Func<bool> dialog)
         {
             var a = Ui.Teil<Border>(w, "Abdunklung");
             a.Visibility = Visibility.Visible;
@@ -364,8 +372,8 @@ namespace Filamentbestand
         void ZeigeAlles()
         {
             ZeigeFilter();
+            ZeigeWarnKnopf(); // vor der Liste, denn sie lässt sich nach dem Status sortieren
             ZeigeListe();
-            ZeigeWarnKnopf();
             neuFormular.Vorschlaege(lager);
             ZeigeProdukte();
             ZeigeStatistik();
@@ -457,7 +465,7 @@ namespace Filamentbestand
         {
             z.Aktualisieren();
             Speichern();
-            ZeigeListe();
+            ZeigeListe(true); // sonst rutscht die Zeile beim Klicken auf Plus oder Minus unter der Maus weg
             ZeigeWarnKnopf();
             ZeigeProdukte();
             ZeigeHinweise();
@@ -510,7 +518,7 @@ namespace Filamentbestand
         {
             var farben = lager.Daten.Filamente.Select(f => f.Farbe).ToList();
             var neu = new List<FarbEintrag> { new FarbEintrag { Name = Sprache.T("Alle Farben") } };
-            neu.AddRange(Farben.Vorhandene(farben).Select(p => new FarbEintrag { Hex = p.Hex, Name = Sprache.T(p.Name) }));
+            neu.AddRange(Farben.Vorhandene(farben).Select(p => new FarbEintrag { Hex = p.Hex, Name = p.Anzeige }));
             if (farben.Any(x => Farben.Normal(x) == null)) neu.Add(new FarbEintrag { Hex = "", Name = Sprache.T("Ohne Farbe") });
             var alt = filterFarbe.ItemsSource as List<FarbEintrag>;
             if (alt != null && alt.Select(x => x.Hex + "|" + x.Name).SequenceEqual(neu.Select(x => x.Hex + "|" + x.Name))) return;
@@ -567,8 +575,29 @@ namespace Filamentbestand
 
         static bool Gleich(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
 
-        void ZeigeListe()
+        /// <summary>Ein weiterer Klick auf dieselbe Spalte dreht die Reihenfolge um.</summary>
+        void SortiereNach(Spalte spalte)
         {
+            absteigend = spalte == sortierung ? !absteigend : spalte == Spalte.Status; // beim Status zuerst das Dringendste
+            sortierung = spalte;
+            ZeigeListe();
+            Ui.Teil<ScrollViewer>(w, "ListeRollen").ScrollToTop();
+        }
+
+        void ZeigeSortierung()
+        {
+            foreach (Spalte spalte in Enum.GetValues(typeof(Spalte)))
+            {
+                var kopf = Ui.Teil<Button>(w, "Kopf" + spalte);
+                kopf.Tag = spalte != sortierung ? null : absteigend ? "ab" : "auf";
+                AutomationProperties.SetItemStatus(kopf, spalte != sortierung ? "" : Sprache.T(absteigend ? "Absteigend sortiert" : "Aufsteigend sortiert"));
+            }
+        }
+
+        /// <param name="halten">Die Zeilen behalten ihren Platz, auch wenn sie nach der Sortierung woanders hingehören.</param>
+        void ZeigeListe(bool halten = false)
+        {
+            ZeigeSortierung();
             var alle = lager.Sortiert();
             string h = filterHersteller.SelectedIndex > 0 ? (string)filterHersteller.SelectedItem : null;
             string m = filterMaterial.SelectedIndex > 0 ? (string)filterMaterial.SelectedItem : null;
@@ -583,10 +612,12 @@ namespace Filamentbestand
                 z.Original = original == null ? "" : Text.MitFarbe(original);
                 z.Ersatz = string.Join(", ", lager.AlternativenZu(f).Select(Text.MitFarbe));
             }
-            var inGruppe = InGruppe(alle, GewaehlteGruppe(filterGruppe));
+            var inGruppe = InGruppe(lager.Sortiert(sortierung, absteigend, f => Zeile(f).Stufe), GewaehlteGruppe(filterGruppe));
             var sicht = inGruppe.Where(f => (h == null || Gleich(f.Hersteller, h)) && (m == null || Gleich(f.Material, m)) && (farbe == null || FarbSchluessel(f.Farbe) == farbe)
                     && worte.All(x => (f.Name + " " + f.Material + " " + Farben.Name(f.Farbe) + " " + Zeile(f).Gruppen + " " + Zeile(f).Original).IndexOf(x, StringComparison.CurrentCultureIgnoreCase) >= 0))
                 .Select(Zeile).ToList();
+            var bisher = liste.ItemsSource as List<FilamentZeile>;
+            if (halten && bisher != null) sicht = sicht.OrderBy(z => bisher.IndexOf(z)).ToList();
             Uebernimm(liste, sicht);
 
             Ui.Teil<TextBlock>(w, "BestandInfo").Text = alle.Count == 0 ? Sprache.T("Noch keine Filamente angelegt")

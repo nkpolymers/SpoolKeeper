@@ -10,9 +10,10 @@ The file is not signed, so Windows may show a warning the first time. Choose "Mo
 
 ## Features
 
-- **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount; search it or filter by brand, material and color
+- **Stock:** filaments with brand, material, color and spool weight, plus the amount in stock and your target amount; search it, filter by brand, material and color, or sort it by clicking a column
 - **Groups:** sort filaments into groups with your own names and filter stock and statistics by them
 - **Alternatives:** mark a filament as an alternative to another one; when that one runs low, the alert shows which alternatives you have in stock
+- **Custom colors:** add your own colors to the palette and give them a name
 - **Spool empty:** takes one spool out of stock and logs the usage
 - **Finished products:** models with a picture and up to twelve filaments; logged prints go into the statistics
 - **Statistics:** usage by week, month or year, broken down by material and filament, plus the top 5 filaments of the last 30 days
@@ -46,7 +47,7 @@ In `Documents\SpoolKeeper`:
 
 | File | Contents |
 |---|---|
-| `filaments.xml` | stock, products, log entries and alerts |
+| `filaments.xml` | stock, groups, custom colors, products, log entries and alerts |
 | `filaments.backup.xml` | the state before the last change |
 | `settings.xml` | settings |
 | `pictures` | product pictures |
@@ -60,7 +61,7 @@ To try things out, you can use a different folder: `SpoolKeeper.exe --daten "D:\
 | `src\Modell.cs` | data, rules for stock and forecasts, loading and saving |
 | `src\Hauptfenster.*` | main window with its four tabs |
 | `src\Kleinleiste.cs`, `src\TraySymbol.cs` | small mode and the icon next to the clock |
-| `src\Dialoge.cs`, `src\Gruppen.cs`, `src\Einfuehrung.cs`, `src\Ueber.cs` | dialogs, settings, groups, introduction and about page |
+| `src\Dialoge.cs`, `src\Gruppen.cs`, `src\EigeneFarben.cs`, `src\Einfuehrung.cs`, `src\Ueber.cs` | dialogs, settings, groups, custom colors, introduction and about page |
 | `src\Sprache.cs` | all texts in German and English |
 | `src\Theme.xaml`, `src\Thema.cs` | look and colors |
 | `tests\LogikTests.cs` | tests without the user interface |

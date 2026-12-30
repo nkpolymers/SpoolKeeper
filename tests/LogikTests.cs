@@ -309,6 +309,54 @@ static class LogikTests
         Pruefe("kurz", "#FF0000", Farben.Normal("f00"));
         Pruefe("ungueltig", null, Farben.Normal("xyz"));
 
+        // Sortieren nach Spalten
+        var sortLager = new Lager(new Datenbestand());
+        foreach (var t in new[] { new { N = "C", G = 750, I = 2, S = 1 }, new { N = "A", G = 1000, I = 1, S = 4 }, new { N = "D", G = 1000, I = 0, S = 1 }, new { N = "B", G = 250, I = 1, S = 1 } })
+            sortLager.Daten.Filamente.Add(new Filament { Hersteller = t.N, Material = "PLA", Bezeichnung = "PLA", SpulengewichtG = t.G, Ist = t.I, Soll = t.S });
+        Func<Filament, Ampel> sortStufe = f => f.Fehlend > 0 ? Ampel.Rot : f.Hersteller == "B" ? Ampel.Gelb : Ampel.Keine;
+        Func<Spalte, bool, string> folge = (sp1, ab) => string.Join("", sortLager.Sortiert(sp1, ab, sortStufe).Select(f => f.Hersteller));
+        Pruefe("Sortieren Filament", "ABCD|DCBA", folge(Spalte.Filament, false) + "|" + folge(Spalte.Filament, true));
+        Pruefe("Sortieren Spule", "BCAD|ADCB", folge(Spalte.Spule, false) + "|" + folge(Spalte.Spule, true));
+        Pruefe("Sortieren Ist", "DABC|CABD", folge(Spalte.Ist, false) + "|" + folge(Spalte.Ist, true));
+        Pruefe("Sortieren Soll", "BCDA|ABCD", folge(Spalte.Soll, false) + "|" + folge(Spalte.Soll, true));
+        Pruefe("Sortieren Status", "CBDA|ADBC", folge(Spalte.Status, false) + "|" + folge(Spalte.Status, true));
+
+        // Eigene Farben
+        var farbLager = new Lager(new Datenbestand());
+        int farbMeldungen = 0;
+        farbLager.FarbenGeaendert += () => farbMeldungen++;
+        Pruefe("Farbe ohne Farbton", "Bitte zuerst oben eine Farbe wählen.", farbLager.FarbFehler("Galaxy", null, null));
+        Pruefe("Farbe ohne Namen", "Bitte einen Namen für die Farbe eingeben.", farbLager.FarbFehler("  ", "#1D4ED9", null));
+        Pruefe("Farbe schon in der Palette", "Diese Farbe gibt es schon als \"Blau\".", farbLager.FarbFehler("Galaxy", "1d4ed8", null));
+        Pruefe("Farbname aus der Palette", "Eine Farbe mit diesem Namen gibt es schon.", farbLager.FarbFehler("blau", "#1D4ED9", null));
+        Pruefe("Farbe passt", "", farbLager.FarbFehler("Galaxy", "#1D4ED9", null));
+        farbLager.NeueFarbe(" Galaxy ", "1d4ed9");
+        var galaxy = farbLager.Daten.EigeneFarben[0];
+        Pruefe("eigener Farbname", "Galaxy|Blau", Farben.Name("#1D4ED9") + "|" + Farben.Name("#1D4EDA"));
+        Pruefe("eigene Farbe doppelt", "Diese Farbe gibt es schon als \"Galaxy\".", farbLager.FarbFehler("Anders", "#1D4ED9", null));
+        Pruefe("eigener Name doppelt", "Eine Farbe mit diesem Namen gibt es schon.", farbLager.FarbFehler("galaxy", "#1D4EDA", null));
+        Pruefe("eigener Name bleibt", "", farbLager.FarbFehler("galaxy", galaxy.Hex, galaxy));
+        Pruefe("Farbfilter: eigene getrennt und hinten", "Blau,Weinrot,Galaxy", string.Join(",", Farben.Vorhandene(new[] { "#1D4ED9", "#5E1224", "#1D4ED8" }).OrderBy(f => f.Fest ? 0 : 1).ThenBy(f => f.Name).Select(f => f.Anzeige)));
+        Pruefe("Farbfilter: eigene zuletzt", "Galaxy", Farben.Vorhandene(new[] { "#1D4ED9", "#5E1224" }).Last().Anzeige);
+        string farbOrdner = Path.Combine(args[0], "farbtest-" + Guid.NewGuid().ToString("N"));
+        new Speicher(farbOrdner).Speichern(farbLager.Daten);
+        var farbGeladen = new Lager(new Speicher(farbOrdner).Laden());
+        Pruefe("eigene Farbe geladen", "Galaxy #1D4ED9 False", farbGeladen.Daten.EigeneFarben[0].Name + " " + farbGeladen.Daten.EigeneFarben[0].Hex + " " + farbGeladen.Daten.EigeneFarben[0].Fest);
+        string farbDatei = Path.Combine(farbOrdner, "filaments.xml");
+        File.WriteAllText(farbDatei, File.ReadAllText(farbDatei).Replace("#1D4ED9", "kaputt"));
+        Pruefe("ungueltige eigene Farbe faellt weg", 0, new Speicher(farbOrdner).Laden().EigeneFarben.Count);
+        Directory.Delete(farbOrdner, true);
+        farbLager = new Lager(farbLager.Daten);
+        farbLager.FarbenGeaendert += () => farbMeldungen++;
+        farbLager.BenenneFarbe(galaxy, "Rot wie Wein ");
+        Pruefe("umbenannt", "Rot wie Wein", Farben.Name("#1D4ED9"));
+        farbLager.LoescheFarbe(galaxy);
+        Pruefe("geloescht, wieder Standardname", "Blau", Farben.Name("#1D4ED9"));
+        Pruefe("Farbmeldungen", 3, farbMeldungen);
+        farbLager.NeueFarbe("Rest", "#123456");
+        farbLager.Leeren();
+        Pruefe("nach Zuruecksetzen keine eigenen Farben", 0, Farben.Eigene.Count);
+
         // Sprache: jeder Eintrag vollstaendig und mit denselben Platzhaltern
         Func<string, string> platz = x => string.Join("", System.Text.RegularExpressions.Regex.Matches(x, @"\{\d\}").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().OrderBy(x2 => x2));
         foreach (var e in Sprache.Tafel) Pruefe("Platzhalter " + e.Key, platz(e.Key), e.Value.Trim() == "" ? "leer" : platz(e.Value));
